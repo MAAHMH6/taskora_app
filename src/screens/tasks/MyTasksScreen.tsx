@@ -21,6 +21,7 @@ export const MyTasksScreen: React.FC = () => {
   const [projectFilter, setProjectFilter] = useState<string>('all');
   const [priorityFilter, setPriorityFilter] = useState<string>('all');
   const [sortBy, setSortBy] = useState<'due' | 'priority' | 'newest'>('due');
+  const [recentlyDoneId, setRecentlyDoneId] = useState<string | null>(null);
 
   const projectMap = useMemo(() => new Map(projects.map((p) => [p.id, p])), [projects]);
   const now = new Date();
@@ -93,6 +94,10 @@ export const MyTasksScreen: React.FC = () => {
 
   const handleToggle = async (t: Task) => {
     try {
+      if (!t.is_completed) {
+        setRecentlyDoneId(t.id);
+        window.setTimeout(() => setRecentlyDoneId((cur) => (cur === t.id ? null : cur)), 650);
+      }
       await toggleTaskComplete(t);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to update task', 'er');
@@ -181,7 +186,7 @@ export const MyTasksScreen: React.FC = () => {
                 return (
                   <div
                     key={t.id}
-                    className="card"
+                    className={`card ${recentlyDoneId === t.id ? 'task-done-flash' : ''}`}
                     style={{ padding: 14, cursor: 'pointer' }}
                     onClick={() => navigate(`/tasks/${t.id}`)}
                   >

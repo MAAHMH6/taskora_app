@@ -1,16 +1,72 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
-import { CheckIcon, LogoChecksIcon, SparkleIcon } from '../../components/Icons';
+import { BackIcon, CheckIcon, ChevronRightIcon, LogoChecksIcon, SparkleIcon } from '../../components/Icons';
 import { useAuth } from '../../context/AuthContext';
+import { playUiSound } from '../../lib/sound';
+
+const SLIDE_COUNT = 3;
 
 export const WelcomeScreen: React.FC = () => {
   const { user, configured } = useAuth();
   const [slide, setSlide] = useState(0);
+  const [isHovered, setIsHovered] = useState(false);
+
+  const touchStartX = useRef<number | null>(null);
+  const wheelLockRef = useRef(0);
+  const hoverScrollTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (isHovered) return;
+    const timer = window.setInterval(() => {
+      setSlide((prev) => (prev + 1) % SLIDE_COUNT);
+    }, 4200);
+    return () => clearInterval(timer);
+  }, [isHovered]);
+
+  useEffect(() => {
+    return () => {
+      if (hoverScrollTimerRef.current) window.clearTimeout(hoverScrollTimerRef.current);
+    };
+  }, []);
 
   if (user) {
     return <Navigate to="/dashboard" replace />;
   }
+
+  const goToSlide = (nextIndex: number) => {
+    const normalized = ((nextIndex % SLIDE_COUNT) + SLIDE_COUNT) % SLIDE_COUNT;
+    if (normalized !== slide) {
+      playUiSound('tab_switch');
+      setSlide(normalized);
+    }
+  };
+
+  const handleWheel = (e: React.WheelEvent) => {
+    const primaryDelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.shiftKey ? e.deltaY : 0;
+    if (Math.abs(primaryDelta) < 12) return;
+    const now = Date.now();
+    if (now - wheelLockRef.current < 380) return;
+    wheelLockRef.current = now;
+    goToSlide(primaryDelta > 0 ? slide + 1 : slide - 1);
+  };
+
+  const handleMouseEnter = () => {
+    setIsHovered(true);
+    // Hovering the hero triggers a gentle sideways nudge to the next slide once
+    if (hoverScrollTimerRef.current) window.clearTimeout(hoverScrollTimerRef.current);
+    hoverScrollTimerRef.current = window.setTimeout(() => {
+      setSlide((prev) => (prev + 1) % SLIDE_COUNT);
+    }, 650);
+  };
+
+  const handleMouseLeave = () => {
+    setIsHovered(false);
+    if (hoverScrollTimerRef.current) {
+      window.clearTimeout(hoverScrollTimerRef.current);
+      hoverScrollTimerRef.current = null;
+    }
+  };
 
   return (
     <AppShell showSidebar={false} phStyle={{ padding: '0 24px 36px' }}>
@@ -40,46 +96,77 @@ export const WelcomeScreen: React.FC = () => {
         </div>
       )}
 
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', marginTop: 28, minHeight: 250 }}>
-        <div style={{ position: 'relative', minHeight: 215 }}>
-          {slide === 0 && (
-            <>
-              <div className="card" style={{ position: 'absolute', left: 0, right: 34, top: 0, transform: 'rotate(-4deg)', opacity: 0.55 }}>
-                <div className="row">
-                  <div className="cb" />
-                  <span className="b">Call three schools</span>
-                </div>
-              </div>
-              <div className="card" style={{ position: 'absolute', left: 34, right: 0, top: 58, transform: 'rotate(3deg)', opacity: 0.85 }}>
-                <div className="row">
-                  <div className="cb on">
-                    <CheckIcon className="ic sm" />
-                  </div>
-                  <span className="b">Study Google Cloud</span>
-                  <span className="sp" />
-                  <span className="tag ac">Tomorrow</span>
-                </div>
-              </div>
-              <div className="card" style={{ position: 'absolute', left: 8, right: 8, top: 124, background: 'var(--s2)' }}>
-                <div className="row" style={{ marginBottom: 12 }}>
-                  <div className="ico">
-                    <SparkleIcon />
-                  </div>
-                  <div className="sp">
-                    <div className="b">AI Assistant</div>
-                    <div className="sm mu">3 changes ready to approve</div>
-                  </div>
-                </div>
-                <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                  <span className="tag ac">Move overdue to this week</span>
-                  <span className="tag">+2</span>
-                </div>
-              </div>
-            </>
-          )}
+      <div
+        className="welcome-carousel"
+        style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', marginTop: 24, minHeight: 264 }}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        onWheel={handleWheel}
+        onTouchStart={(e) => {
+          touchStartX.current = e.touches[0]?.clientX ?? null;
+        }}
+        onTouchEnd={(e) => {
+          if (touchStartX.current === null) return;
+          const dx = (e.changedTouches[0]?.clientX ?? 0) - touchStartX.current;
+          touchStartX.current = null;
+          if (Math.abs(dx) > 40) {
+            goToSlide(dx < 0 ? slide + 1 : slide - 1);
+          }
+        }}
+      >
+        <div className="ambient-orb" style={{ top: -20, right: -40 }} />
 
-          {slide === 1 && (
-            <div className="card hi" style={{ marginTop: 18, display: 'flex', gap: 16, alignItems: 'center' }}>
+        <div
+          className="welcome-track"
+          style={{ transform: `translateX(-${slide * 100}%)`, minHeight: 225 }}
+        >
+          {/* Slide 1 */}
+          <div className="welcome-slide" style={{ position: 'relative', minHeight: 220 }}>
+            <div
+              className="card welcome-float-card tilt-left"
+              style={{ position: 'absolute', left: 2, right: 34, top: 2, transform: 'rotate(-4deg)', opacity: 0.6 }}
+            >
+              <div className="row">
+                <div className="cb" />
+                <span className="b">Call three schools</span>
+              </div>
+            </div>
+            <div
+              className="card welcome-float-card tilt-right"
+              style={{ position: 'absolute', left: 34, right: 2, top: 60, transform: 'rotate(3deg)', opacity: 0.9 }}
+            >
+              <div className="row">
+                <div className="cb on">
+                  <CheckIcon className="ic sm" />
+                </div>
+                <span className="b">Study Google Cloud</span>
+                <span className="sp" />
+                <span className="tag ac">Tomorrow</span>
+              </div>
+            </div>
+            <div
+              className="card welcome-float-card lift-center"
+              style={{ position: 'absolute', left: 8, right: 8, top: 126, background: 'var(--s2)' }}
+            >
+              <div className="row" style={{ marginBottom: 12 }}>
+                <div className="ico">
+                  <SparkleIcon />
+                </div>
+                <div className="sp">
+                  <div className="b">AI Assistant</div>
+                  <div className="sm mu">3 changes ready to approve</div>
+                </div>
+              </div>
+              <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+                <span className="tag ac">Move overdue to this week</span>
+                <span className="tag">+2</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Slide 2 */}
+          <div className="welcome-slide" style={{ display: 'flex', alignItems: 'center' }}>
+            <div className="card hi welcome-float-card lift-center" style={{ width: '100%', display: 'flex', gap: 16, alignItems: 'center' }}>
               <div className="ring" style={{ '--p': 68 } as React.CSSProperties}>
                 <i style={{ background: 'var(--ac)', color: 'var(--onac)' }}>68%</i>
               </div>
@@ -91,26 +178,48 @@ export const WelcomeScreen: React.FC = () => {
                 <div className="sm" style={{ opacity: 0.8 }}>Pomodoro, time tracking &amp; calendar</div>
               </div>
             </div>
-          )}
+          </div>
 
-          {slide === 2 && (
-            <div className="card" style={{ marginTop: 18, background: 'var(--s2)' }}>
+          {/* Slide 3 */}
+          <div className="welcome-slide" style={{ display: 'flex', alignItems: 'center' }}>
+            <div className="card welcome-float-card lift-center" style={{ width: '100%', background: 'var(--s2)' }}>
               <div className="lab ac" style={{ marginBottom: 8 }}>Multi-Provider AI</div>
               <div className="h2" style={{ marginBottom: 8 }}>Gemini, Groq, OpenRouter, Claude &amp; OpenAI</div>
               <p className="sm mu">
                 Bring your own keys encrypted server-side, or use free-tier providers with full action approval controls.
               </p>
             </div>
-          )}
+          </div>
         </div>
 
-        <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 16 }}>
+        <div style={{ display: 'flex', gap: 10, justifyContent: 'center', alignItems: 'center', marginTop: 14 }}>
+          <button
+            type="button"
+            aria-label="Previous slide"
+            onClick={() => goToSlide(slide - 1)}
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: '50%',
+              background: 'var(--s2)',
+              border: '1px solid var(--line)',
+              color: 'var(--mu)',
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              opacity: isHovered ? 1 : 0.65,
+              transition: 'opacity 0.18s ease, transform 0.14s ease',
+            }}
+          >
+            <BackIcon className="ic sm" />
+          </button>
+
           {[0, 1, 2].map((idx) => (
             <button
               key={idx}
               type="button"
               aria-label={`Slide ${idx + 1}`}
-              onClick={() => setSlide(idx)}
+              onClick={() => goToSlide(idx)}
               style={{
                 height: 8,
                 width: slide === idx ? 28 : 8,
@@ -119,14 +228,35 @@ export const WelcomeScreen: React.FC = () => {
                 border: 0,
                 padding: 0,
                 cursor: 'pointer',
-                transition: 'width 0.2s ease',
+                transition: 'width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease',
               }}
             />
           ))}
+
+          <button
+            type="button"
+            aria-label="Next slide"
+            onClick={() => goToSlide(slide + 1)}
+            style={{
+              width: 28,
+              height: 28,
+              borderRadius: '50%',
+              background: 'var(--s2)',
+              border: '1px solid var(--line)',
+              color: 'var(--mu)',
+              display: 'grid',
+              placeItems: 'center',
+              cursor: 'pointer',
+              opacity: isHovered ? 1 : 0.65,
+              transition: 'opacity 0.18s ease, transform 0.14s ease',
+            }}
+          >
+            <ChevronRightIcon className="ic sm" />
+          </button>
         </div>
       </div>
 
-      <h1 style={{ fontSize: 40, lineHeight: 1.05, fontWeight: 800, letterSpacing: '-0.035em', color: 'var(--ac)', marginTop: 24 }}>
+      <h1 style={{ fontSize: 40, lineHeight: 1.05, fontWeight: 800, letterSpacing: '-0.035em', color: 'var(--ac)', marginTop: 22 }}>
         Your work.
         <br />
         Your flow.

@@ -5,6 +5,7 @@ import { ChartIcon, CheckIcon, PauseIcon, PlayIcon, ResetIcon } from '../../comp
 import { BackButton, BottomSheet } from '../../components/UI';
 import { useToast } from '../../context/ToastContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { playUiSound } from '../../lib/sound';
 
 export const FocusModeScreen: React.FC = () => {
   const [params] = useSearchParams();
@@ -44,6 +45,7 @@ export const FocusModeScreen: React.FC = () => {
         setSecondsLeft((prev) => {
           if (prev <= 1) {
             setRunning(false);
+            playUiSound('focus_done');
             showToast('Focus session completed!', 'ok');
             return 0;
           }
@@ -100,6 +102,7 @@ export const FocusModeScreen: React.FC = () => {
         status: 'completed',
       });
       setSessionIndex((s) => (s >= 4 ? 1 : s + 1));
+      playUiSound('focus_done');
       showToast(`Logged ${actualMins} min focus session`, 'ok');
       navigate('/focus/history');
     } catch (err) {

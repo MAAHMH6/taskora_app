@@ -5,6 +5,7 @@ import { LockIcon, MailIcon } from '../../components/Icons';
 import { BackButton, BottomSheet } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { playUiSound } from '../../lib/sound';
 
 export const SignInScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ export const SignInScreen: React.FC = () => {
     e.preventDefault();
     setErrorMsg(null);
     if (!email.trim() || !password) {
+      playUiSound('error');
       setErrorMsg('Please enter your email and password.');
       return;
     }
@@ -31,6 +33,7 @@ export const SignInScreen: React.FC = () => {
     const { error } = await signIn(email, password);
     setSubmitting(false);
     if (error) {
+      playUiSound('error');
       setErrorMsg(error);
     } else {
       showToast('Signed in successfully', 'ok');
@@ -71,7 +74,7 @@ export const SignInScreen: React.FC = () => {
         </div>
 
         {errorMsg && (
-          <div className="card" style={{ padding: 12, borderColor: 'var(--er)', color: 'var(--er)', fontSize: 13, fontWeight: 700 }}>
+          <div className="card shake" style={{ padding: 12, borderColor: 'var(--er)', color: 'var(--er)', fontSize: 13, fontWeight: 700 }}>
             {errorMsg}
           </div>
         )}

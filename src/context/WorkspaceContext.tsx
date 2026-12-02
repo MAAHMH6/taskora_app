@@ -1,6 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { playUiSound } from '../lib/sound';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './AuthContext';
+import { useToast } from './ToastContext';
 import type {
   ActivityLog,
   AIActionRequest,
@@ -22,6 +24,7 @@ import type {
   RecurringTask,
   Subtask,
   Task,
+  TaskReminder,
   TaskTemplate,
   UserAIConnection,
   UserPreferences,
@@ -47,6 +50,8 @@ interface WorkspaceContextValue {
   focusSessions: FocusSession[];
   activityLogs: ActivityLog[];
   notifications: AppNotification[];
+  reminders: TaskReminder[];
+  browserNotifyPermission: NotificationPermission | 'unsupported';
   integrations: Integration[];
   aiProviders: AIProvider[];
   aiModels: AIModel[];
@@ -97,6 +102,9 @@ interface WorkspaceContextValue {
   saveFocusSession: (input: Partial<FocusSession>) => Promise<void>;
   // Notifications & Preferences
   markNotificationRead: (id: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
+  requestBrowserNotifications: () => Promise<NotificationPermission | 'unsupported'>;
+  sendTestNotification: () => Promise<void>;
   updateUserPreferences: (patch: Partial<UserPreferences>) => Promise<void>;
   // Collaboration & Integrations
   inviteMember: (email: string, role: 'editor' | 'viewer' | 'guest') => Promise<{ error: string | null }>;
@@ -115,6 +123,7 @@ const WorkspaceContext = createContext<WorkspaceContextValue>({} as WorkspaceCon
 
 export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile } = useAuth();
+  const { showToast } = useToast();
   const [loading, setLoading] = useState(false);
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
@@ -131,6 +140,10 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [focusSessions, setFocusSessions] = useState<FocusSession[]>([]);
   const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [reminders, setReminders] = useState<TaskReminder[]>([]);
+  const [browserNotifyPermission, setBrowserNotifyPermission] = useState<NotificationPermission | 'unsupported'>(() =>
+    typeof window !== 'undefined' && 'Notification' in window ? window.Notification.permission : 'unsupported'
+  );
   const [integrations, setIntegrations] = useState<Integration[]>([]);
   const [aiProviders, setAiProviders] = useState<AIProvider[]>([]);
   const [aiModels, setAiModels] = useState<AIModel[]>([]);
@@ -162,6 +175,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       focRes,
       actRes,
       notRes,
+      remRes,
       intRes,
       capRes,
       convRes,
@@ -182,6 +196,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       supabase.from('focus_sessions').select('*').eq('owner_id', uid).order('started_at', { ascending: false }).limit(60),
       supabase.from('activity_logs').select('*').eq('workspace_id', wsId).order('created_at', { ascending: false }).limit(60),
       supabase.from('notifications').select('*').eq('user_id', uid).order('created_at', { ascending: false }).limit(40),
+      supabase.from('reminders').select('*').eq('workspace_id', wsId).order('remind_at', { ascending: true }),
       supabase.from('integrations').select('*').eq('workspace_id', wsId),
       supabase.from('ai_inbox_captures').select('*').eq('workspace_id', wsId).order('created_at', { ascending: false }),
       supabase.from('ai_conversations').select('*').eq('user_id', uid).order('updated_at', { ascending: false }),
@@ -214,6 +229,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setFocusSessions((focRes.data ?? []) as FocusSession[]);
     setActivityLogs((actRes.data ?? []) as ActivityLog[]);
     setNotifications((notRes.data ?? []) as AppNotification[]);
+    setReminders((remRes.data ?? []) as TaskReminder[]);
     setIntegrations((intRes.data ?? []) as Integration[]);
     setAiCaptures((capRes.data ?? []) as AIInboxCapture[]);
     setAiConversations((convRes.data ?? []) as AIConversation[]);
@@ -353,6 +369,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const fullTask: Task = { ...(data as Task), subtasks: createdSubs };
     setTasks((prev) => [fullTask, ...prev]);
+    playUiSound('task_add');
     await logActivity({ action: 'created', entityType: 'task', entityId: fullTask.id, entityTitle: fullTask.title, summary: `Created task "${fullTask.title}"` });
     return fullTask;
   };
@@ -382,6 +399,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       completed_at: nextDone ? new Date().toISOString() : null,
     });
     if (nextDone) {
+      playUiSound('task_complete');
       await logActivity({ action: 'completed', entityType: 'task', entityId: task.id, entityTitle: task.title, summary: `Completed "${task.title}"` });
     }
   };
@@ -428,14 +446,19 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const createReminder = async (input: { taskId?: string | null; eventId?: string | null; remindAt: string; label: string }) => {
     if (!supabase || !user || !activeWorkspace) return;
-    await supabase.from('reminders').insert({
-      workspace_id: activeWorkspace.id,
-      owner_id: user.id,
-      task_id: input.taskId ?? null,
-      event_id: input.eventId ?? null,
-      remind_at: input.remindAt,
-      label: input.label,
-    });
+    const { data } = await supabase
+      .from('reminders')
+      .insert({
+        workspace_id: activeWorkspace.id,
+        owner_id: user.id,
+        task_id: input.taskId ?? null,
+        event_id: input.eventId ?? null,
+        remind_at: input.remindAt,
+        label: input.label,
+      })
+      .select('*')
+      .single();
+    if (data) setReminders((prev) => [...prev, data as TaskReminder]);
   };
 
   const createRecurringTask = async (input: Partial<RecurringTask>) => {
@@ -642,10 +665,141 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     }
   };
 
+  const dispatchNotification = useCallback(
+    async (entry: { type: string; title: string; body: string; actionUrl: string }) => {
+      if (!supabase || !user) return;
+      const { data } = await supabase
+        .from('notifications')
+        .insert({
+          user_id: user.id,
+          workspace_id: activeWorkspace?.id ?? null,
+          type: entry.type,
+          title: entry.title,
+          body: entry.body,
+          action_url: entry.actionUrl,
+        })
+        .select('*')
+        .single();
+      if (data) setNotifications((prev) => [data as AppNotification, ...prev]);
+      playUiSound('notify');
+      showToast(`${entry.title}${entry.body ? ` — ${entry.body}` : ''}`, 'info');
+
+      if (
+        typeof window !== 'undefined' &&
+        'Notification' in window &&
+        window.Notification.permission === 'granted' &&
+        userPreferences?.notify_push !== false
+      ) {
+        try {
+          new window.Notification(entry.title, { body: entry.body, icon: '/icons/icon-192.png' });
+        } catch {
+          // ignore notification constructor blocks in restricted contexts
+        }
+      }
+    },
+    [user, activeWorkspace?.id, showToast, userPreferences?.notify_push]
+  );
+
+  const checkingRemindersRef = useRef(false);
+  useEffect(() => {
+    const sb = supabase;
+    if (!sb || !user || !activeWorkspace) return;
+
+    const checkDueReminders = async () => {
+      if (checkingRemindersRef.current) return;
+      checkingRemindersRef.current = true;
+      try {
+        const nowMs = Date.now();
+        // 1. Trigger unsent scheduled reminders whose remind_at has arrived
+        const dueReminders = reminders.filter((r) => !r.is_sent && new Date(r.remind_at).getTime() <= nowMs);
+        for (const rem of dueReminders) {
+          const linkedTask = rem.task_id ? tasks.find((t) => t.id === rem.task_id) : null;
+          await sb.from('reminders').update({ is_sent: true }).eq('id', rem.id);
+          setReminders((prev) => prev.map((x) => (x.id === rem.id ? { ...x, is_sent: true } : x)));
+          await dispatchNotification({
+            type: 'reminder',
+            title: linkedTask ? `Reminder: ${linkedTask.title}` : rem.label || 'Task reminder',
+            body: rem.label || 'Scheduled task reminder',
+            actionUrl: linkedTask ? `/tasks/${linkedTask.id}` : '/tasks',
+          });
+        }
+
+        // 2. Notify once per day for open tasks due within 60 minutes (or newly overdue today)
+        let seenMap: Record<string, string> = {};
+        try {
+          seenMap = JSON.parse(window.localStorage.getItem('taskora_due_notified') || '{}');
+        } catch {
+          seenMap = {};
+        }
+        const todayTag = new Date().toDateString();
+        let dirty = false;
+        for (const t of tasks) {
+          if (t.is_completed || !t.due_date) continue;
+          const dueMs = new Date(t.due_date).getTime();
+          if (Number.isNaN(dueMs)) continue;
+          const diffMs = dueMs - nowMs;
+          const isSoon = diffMs <= 60 * 60 * 1000 && diffMs >= -24 * 60 * 60 * 1000;
+          if (isSoon && seenMap[t.id] !== todayTag) {
+            seenMap[t.id] = todayTag;
+            dirty = true;
+            await dispatchNotification({
+              type: diffMs < 0 ? 'warning' : 'reminder',
+              title: diffMs < 0 ? `Overdue: ${t.title}` : `Due soon: ${t.title}`,
+              body: diffMs < 0 ? 'Tap to reschedule or complete' : 'Due within the hour',
+              actionUrl: `/tasks/${t.id}`,
+            });
+          }
+        }
+        if (dirty) {
+          try {
+            window.localStorage.setItem('taskora_due_notified', JSON.stringify(seenMap));
+          } catch {
+            // ignore
+          }
+        }
+      } finally {
+        checkingRemindersRef.current = false;
+      }
+    };
+
+    checkDueReminders();
+    const timer = window.setInterval(checkDueReminders, 20000);
+    return () => window.clearInterval(timer);
+  }, [user, activeWorkspace, reminders, tasks, dispatchNotification]);
+
   const markNotificationRead = async (id: string) => {
     if (!supabase) return;
     await supabase.from('notifications').update({ is_read: true }).eq('id', id);
     setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
+  };
+
+  const markAllNotificationsRead = async () => {
+    if (!supabase || !user) return;
+    await supabase.from('notifications').update({ is_read: true }).eq('user_id', user.id).eq('is_read', false);
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
+  };
+
+  const requestBrowserNotifications = async (): Promise<NotificationPermission | 'unsupported'> => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      setBrowserNotifyPermission('unsupported');
+      return 'unsupported';
+    }
+    const perm = await window.Notification.requestPermission();
+    setBrowserNotifyPermission(perm);
+    if (perm === 'granted') {
+      await updateUserPreferences({ notify_push: true });
+      playUiSound('notify');
+    }
+    return perm;
+  };
+
+  const sendTestNotification = async () => {
+    await dispatchNotification({
+      type: 'reminder',
+      title: 'Taskora reminder test',
+      body: 'Task & reminder notifications are active!',
+      actionUrl: '/notifications',
+    });
   };
 
   const updateUserPreferences = async (patch: Partial<UserPreferences>) => {
@@ -795,6 +949,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         focusSessions,
         activityLogs,
         notifications,
+        reminders,
+        browserNotifyPermission,
         integrations,
         aiProviders,
         aiModels,
@@ -837,6 +993,9 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         getSignedFileUrl,
         saveFocusSession,
         markNotificationRead,
+        markAllNotificationsRead,
+        requestBrowserNotifications,
+        sendTestNotification,
         updateUserPreferences,
         inviteMember,
         revokeInvitation,

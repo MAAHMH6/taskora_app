@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { playUiSound } from '../lib/sound';
 import { UserAvatar } from './UI';
 import {
   ActivityPulseIcon,
@@ -50,6 +51,17 @@ const SIDEBAR_ITEMS = [
   { to: '/more', label: 'All Sections', icon: DashboardGridIcon },
 ];
 
+const TAB_ORDER: Record<TabKey, number> = {
+  home: 0,
+  tasks: 1,
+  ai: 2,
+  calendar: 3,
+  more: 4,
+};
+
+let prevTabOrder: number | null = null;
+let prevPathSeen: string | null = null;
+
 export const AppShell: React.FC<AppShellProps> = ({
   children,
   tab,
@@ -62,6 +74,20 @@ export const AppShell: React.FC<AppShellProps> = ({
   const { navPrefs } = useTheme();
   const { activeWorkspace, notifications = [] } = useWorkspace();
   const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  const enterClass = useMemo(() => {
+    if (prevPathSeen === pathname) return '';
+    const nextOrder = tab ? TAB_ORDER[tab] : null;
+    if (nextOrder !== null && prevTabOrder !== null && nextOrder !== prevTabOrder) {
+      return nextOrder > prevTabOrder ? 'page-enter-right' : 'page-enter-left';
+    }
+    return 'page-enter';
+  }, [pathname, tab]);
+
+  useEffect(() => {
+    prevPathSeen = pathname;
+    prevTabOrder = tab ? TAB_ORDER[tab] : null;
+  }, [pathname, tab]);
 
   const viewportClasses = [
     'app-viewport',
@@ -122,6 +148,9 @@ export const AppShell: React.FC<AppShellProps> = ({
                   title={item.label}
                   aria-label={item.label}
                   className="row sidebar-link"
+                  onClick={() => {
+                    if (pathname !== item.to) playUiSound('tab_switch');
+                  }}
                   style={{
                     justifyContent: collapsed ? 'center' : undefined,
                     background: isActive ? 'var(--s2)' : 'transparent',
@@ -165,7 +194,13 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       <main className="app-main">
         <div className={`ph ${wideDesktop ? 'wide-desktop' : ''}`} style={phStyle}>
-          {children}
+          <div
+            key={pathname}
+            className={enterClass}
+            style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
+          >
+            {children}
+          </div>
           {tab && <TabBar active={tab} />}
         </div>
       </main>

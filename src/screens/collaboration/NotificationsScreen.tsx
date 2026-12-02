@@ -8,7 +8,16 @@ import { useWorkspace } from '../../context/WorkspaceContext';
 
 export const NotificationsScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { notifications, userPreferences, markNotificationRead, updateUserPreferences } = useWorkspace();
+  const {
+    notifications,
+    userPreferences,
+    browserNotifyPermission,
+    markNotificationRead,
+    markAllNotificationsRead,
+    requestBrowserNotifications,
+    sendTestNotification,
+    updateUserPreferences,
+  } = useWorkspace();
   const { showToast } = useToast();
 
   const [tab, setTab] = useState<'all' | 'reminders' | 'preferences'>('all');
@@ -45,8 +54,55 @@ export const NotificationsScreen: React.FC = () => {
 
         {tab !== 'preferences' && (
           <>
+            {browserNotifyPermission === 'default' && (
+              <div className="card" style={{ padding: 14, borderColor: 'color-mix(in srgb, var(--ac) 45%, transparent)' }}>
+                <div className="row">
+                  <div className="ico" style={{ background: 'var(--ac)', color: 'var(--onac)' }}>
+                    <BellIcon />
+                  </div>
+                  <div className="sp">
+                    <div className="b">Enable task reminder alerts</div>
+                    <div className="sm mu">Receive browser notifications when tasks are due or reminders trigger.</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn s"
+                    onClick={async () => {
+                      const res = await requestBrowserNotifications();
+                      if (res === 'granted') showToast('Browser reminder alerts enabled!', 'ok');
+                      else showToast('Browser notifications blocked or dismissed', 'info');
+                    }}
+                  >
+                    Enable
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {notifications.some((n) => !n.is_read) && (
+              <div className="sec">
+                <span className="lab">Inbox ({notifications.filter((n) => !n.is_read).length} unread)</span>
+                <button
+                  type="button"
+                  className="sm ac b"
+                  style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
+                  onClick={() => markAllNotificationsRead()}
+                >
+                  Mark all read
+                </button>
+              </div>
+            )}
+
             {filtered.length === 0 ? (
-              <EmptyState title="You're all caught up" subtitle="Reminders, AI approvals, and team updates appear here." />
+              <EmptyState
+                title="You're all caught up"
+                subtitle="Reminders, AI approvals, and team updates appear here."
+                action={
+                  <button type="button" className="btn dark s" onClick={() => sendTestNotification()}>
+                    Send test reminder
+                  </button>
+                }
+              />
             ) : (
               <div className="card" style={{ padding: '4px 16px' }}>
                 <div className="list">

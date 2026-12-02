@@ -58,6 +58,14 @@ html, body, #root {
   transition-duration: 0.001ms !important;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
 /* App responsive wrapper */
 .app-viewport {
   min-height: 100dvh;
@@ -1008,3 +1016,356 @@ html, body, #root {
 }
 
 .tab.ai { gap: 2px; }
+
+/* ============================================================================
+   TASKORA PREMIUM ANIMATION SYSTEM (200–320ms, GPU-composited)
+   ============================================================================ */
+@keyframes pageEnterUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes pageEnterFromRight {
+  from { opacity: 0; transform: translateX(22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes pageEnterFromLeft {
+  from { opacity: 0; transform: translateX(-22px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes sheetSlideUp {
+  from { opacity: 0; transform: translate(-50%, 28px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@keyframes scrimFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes toastSlideIn {
+  from { opacity: 0; transform: translateY(-10px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes checkPop {
+  0% { transform: scale(0.65); }
+  60% { transform: scale(1.16); }
+  100% { transform: scale(1); }
+}
+
+@keyframes iconPop {
+  0% { transform: scale(0.85) translateY(2px); }
+  55% { transform: scale(1.14) translateY(-2px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes inputShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes bellWiggle {
+  0%, 75%, 100% { transform: rotate(0deg); }
+  80% { transform: rotate(12deg); }
+  85% { transform: rotate(-10deg); }
+  90% { transform: rotate(8deg); }
+  95% { transform: rotate(-5deg); }
+}
+
+@keyframes pipPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.3); opacity: 0.78; }
+}
+
+@keyframes shimmerSweep {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes orbFloat {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(8px, -10px, 0) scale(1.06); }
+}
+
+@keyframes thinkingDot {
+  0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+  40% { transform: translateY(-5px); opacity: 1; }
+}
+
+@keyframes taskDoneFlash {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ac) 45%, transparent); }
+  100% { box-shadow: 0 0 0 12px transparent; }
+}
+
+.page-enter {
+  animation: pageEnterUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-enter-right {
+  animation: pageEnterFromRight 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.page-enter-left {
+  animation: pageEnterFromLeft 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.scrim {
+  animation: scrimFadeIn 0.18s ease both;
+}
+
+.sheet {
+  animation: sheetSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast-item {
+  animation: toastSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.shake {
+  animation: inputShake 0.34s ease both;
+}
+
+.task-done-flash {
+  animation: taskDoneFlash 0.55s ease-out;
+}
+
+/* Interactive transitions */
+.card {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, box-shadow 0.2s ease;
+}
+
+a.card:hover,
+button.card:hover,
+.card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--ac) 42%, var(--line));
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+}
+
+a.card:active,
+button.card:active,
+.card-interactive:active {
+  transform: scale(0.99);
+}
+
+.btn {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, opacity 0.14s ease, border-color 0.16s ease;
+}
+
+.btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--ac) 22%, transparent);
+}
+
+.btn.ghost:hover:not(:disabled),
+.btn.dark:hover:not(:disabled) {
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  border-color: color-mix(in srgb, var(--ac) 40%, var(--ghost-border));
+}
+
+.ib {
+  transition: transform 0.14s ease, background 0.16s ease, color 0.16s ease;
+}
+
+.ib:hover {
+  background: var(--s3);
+  transform: translateY(-1px);
+}
+
+.ib .pip {
+  animation: pipPulse 2.2s ease-in-out infinite;
+}
+
+.bell-ring svg {
+  transform-origin: top center;
+  animation: bellWiggle 3.2s ease-in-out infinite;
+}
+
+.chip {
+  transition: transform 0.14s ease, background 0.18s ease, color 0.18s ease;
+}
+
+.chip:hover {
+  transform: translateY(-1px);
+}
+
+.chip:active {
+  transform: scale(0.96);
+}
+
+.seg a,
+.seg button {
+  transition: background 0.2s cubic-bezier(0.22, 1, 0.36, 1), color 0.18s ease, transform 0.14s ease;
+}
+
+.seg a:active,
+.seg button:active {
+  transform: scale(0.97);
+}
+
+.inp {
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+}
+
+.inp:focus-within {
+  border-color: color-mix(in srgb, var(--ac) 75%, var(--line));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ac) 16%, transparent);
+}
+
+.cb {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), background 0.16s ease, border-color 0.16s ease;
+}
+
+.cb:hover {
+  border-color: var(--ac);
+}
+
+.cb:active {
+  transform: scale(0.88);
+}
+
+.cb.on svg {
+  animation: checkPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fab {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.fab:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow: 0 14px 32px color-mix(in srgb, var(--ac) 36%, transparent);
+}
+
+.fab:active {
+  transform: scale(0.94);
+}
+
+.kcard,
+.gt {
+  transition: transform 0.16s ease, box-shadow 0.18s ease;
+}
+
+.kcard:hover,
+.gt:hover {
+  transform: translateY(-2px);
+}
+
+.tab {
+  position: relative;
+  transition: color 0.18s ease, transform 0.14s ease;
+}
+
+.tab:hover {
+  color: var(--tx);
+}
+
+.tab:active {
+  transform: scale(0.94);
+}
+
+.tab.on svg {
+  animation: iconPop 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tab:not(.ai)::after {
+  content: "";
+  width: 0;
+  height: 3px;
+  border-radius: 99px;
+  background: var(--ac);
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  margin-top: 2px;
+}
+
+.tab:not(.ai).on::after {
+  width: 18px;
+}
+
+.tab .f {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
+.tab.ai:hover .f {
+  transform: translateY(-2px) scale(1.05);
+}
+
+/* Welcome Horizontal Carousel */
+.welcome-carousel {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--r);
+  touch-action: pan-y;
+}
+
+.welcome-track {
+  display: flex;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.welcome-slide {
+  flex: 0 0 100%;
+  min-width: 100%;
+  padding: 6px 2px;
+}
+
+.welcome-float-card {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+}
+
+.welcome-carousel:hover .welcome-float-card.tilt-left {
+  transform: rotate(-6deg) translate(-4px, -3px) !important;
+}
+
+.welcome-carousel:hover .welcome-float-card.tilt-right {
+  transform: rotate(5deg) translate(4px, -4px) !important;
+}
+
+.welcome-carousel:hover .welcome-float-card.lift-center {
+  transform: translateY(-4px) scale(1.015);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+}
+
+.ambient-orb {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--ac) 20%, transparent), transparent 70%);
+  filter: blur(22px);
+  pointer-events: none;
+  animation: orbFloat 7s ease-in-out infinite;
+}
+
+/* AI Thinking & Skeletons */
+.ai-thinking-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 2px;
+}
+
+.ai-thinking-dots span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ac);
+  animation: thinkingDot 1.1s infinite ease-in-out;
+}
+
+.ai-thinking-dots span:nth-child(2) { animation-delay: 0.15s; }
+.ai-thinking-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+.skeleton {
+  background: linear-gradient(90deg, var(--s2) 25%, var(--s3) 50%, var(--s2) 75%);
+  background-size: 200% 100%;
+  animation: shimmerSweep 1.3s ease-in-out infinite;
+  border-radius: var(--r-sm);
+}

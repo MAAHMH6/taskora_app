@@ -209,6 +209,19 @@ export interface ActivityLog {
   created_at: string;
 }
 
+export interface TaskReminder {
+  id: string;
+  workspace_id: string;
+  owner_id: string;
+  task_id: string | null;
+  event_id: string | null;
+  remind_at: string;
+  label: string;
+  channel: 'in_app' | 'push' | 'email';
+  is_sent: boolean;
+  created_at: string;
+}
+
 export interface AppNotification {
   id: string;
   user_id: string;

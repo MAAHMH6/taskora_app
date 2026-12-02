@@ -300,6 +300,15 @@ export const AssistantScreen: React.FC = () => {
             );
           })
         )}
+        {sending && (
+          <div className="msg ai">
+            <div className="ai-thinking-dots" aria-label="AI is thinking">
+              <span />
+              <span />
+              <span />
+            </div>
+          </div>
+        )}
         <div ref={bottomRef} />
       </div>
 

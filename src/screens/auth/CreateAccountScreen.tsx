@@ -5,6 +5,7 @@ import { LockIcon, MailIcon, UserIcon } from '../../components/Icons';
 import { BackButton, Checkbox } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { playUiSound } from '../../lib/sound';
 
 function computePasswordStrength(pw: string): { score: number; label: string; colorClass: string } {
   let score = 0;
@@ -37,10 +38,12 @@ export const CreateAccountScreen: React.FC = () => {
     e.preventDefault();
     setErrorMsg(null);
     if (!fullName.trim() || !email.trim() || password.length < 6) {
+      playUiSound('error');
       setErrorMsg('Enter your name, valid email, and a password of at least 6 characters.');
       return;
     }
     if (!agreed) {
+      playUiSound('error');
       setErrorMsg('Please agree to the Terms and Privacy Policy to continue.');
       return;
     }
@@ -49,6 +52,7 @@ export const CreateAccountScreen: React.FC = () => {
     setSubmitting(false);
 
     if (error) {
+      playUiSound('error');
       setErrorMsg(error);
       return;
     }
@@ -75,7 +79,7 @@ export const CreateAccountScreen: React.FC = () => {
         </div>
 
         {errorMsg && (
-          <div className="card" style={{ padding: 12, borderColor: 'var(--er)', color: 'var(--er)', fontSize: 13, fontWeight: 700 }}>
+          <div className="card shake" style={{ padding: 12, borderColor: 'var(--er)', color: 'var(--er)', fontSize: 13, fontWeight: 700 }}>
             {errorMsg}
           </div>
         )}

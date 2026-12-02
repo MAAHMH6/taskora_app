@@ -46,6 +46,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           {toasts.map((t) => (
             <div
               key={t.id}
+              className="toast-item"
               style={{
                 background: 'var(--s2)',
                 border: `1px solid ${t.tone === 'er' ? 'var(--er)' : t.tone === 'ok' ? 'var(--ac)' : 'var(--line)'}`,

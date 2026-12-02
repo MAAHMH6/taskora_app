@@ -5,6 +5,7 @@ import { CheckIcon, LogoChecksIcon } from '../../components/Icons';
 import { BackButton, Switch } from '../../components/UI';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
+import { isSoundEnabled, playUiSound, setSoundEnabled } from '../../lib/sound';
 import { ACCENT_SWATCHES, buildModeTheme, getContrastText, THEME_PRESETS } from '../../lib/themes';
 import type { UserTheme } from '../../types/taskora';
 
@@ -38,6 +39,7 @@ export const AppearanceScreen: React.FC = () => {
 
   const [tab, setTab] = useState<'themes' | 'colors' | 'layout' | 'typography' | 'display'>('themes');
   const [saving, setSaving] = useState(false);
+  const [soundsOn, setSoundsOn] = useState(() => isSoundEnabled());
 
   const onAccentText = getContrastText(theme.accent_color);
   const isDarkPreview = theme.mode === 'dark' || (theme.mode === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
@@ -440,6 +442,20 @@ export const AppearanceScreen: React.FC = () => {
               <div className="li">
                 <span className="sp b">Reduce motion</span>
                 <Switch checked={theme.reduce_motion} onChange={(v) => updateField('reduce_motion', v)} />
+              </div>
+              <div className="li">
+                <div className="sp">
+                  <div className="b">Sound effects</div>
+                  <div className="sm mu">Subtle chimes for adding, completing, and reminders</div>
+                </div>
+                <Switch
+                  checked={soundsOn}
+                  onChange={(v) => {
+                    setSoundsOn(v);
+                    setSoundEnabled(v);
+                    if (v) playUiSound('task_complete');
+                  }}
+                />
               </div>
             </div>
           </div>

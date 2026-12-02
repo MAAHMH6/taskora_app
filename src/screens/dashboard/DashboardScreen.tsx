@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
 import { BellIcon, MicIcon, NoteIcon, PlusIcon, SparkleIcon } from '../../components/Icons';
@@ -42,8 +42,14 @@ export const DashboardScreen: React.FC = () => {
 
   const visibleTasks = (todayOrActiveTasks.length > 0 ? todayOrActiveTasks : tasks).slice(0, 4);
 
+  const [recentlyDoneId, setRecentlyDoneId] = useState<string | null>(null);
+
   const handleToggle = async (t: (typeof tasks)[0]) => {
     try {
+      if (!t.is_completed) {
+        setRecentlyDoneId(t.id);
+        window.setTimeout(() => setRecentlyDoneId((cur) => (cur === t.id ? null : cur)), 650);
+      }
       await toggleTaskComplete(t);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to update task', 'er');
@@ -60,7 +66,7 @@ export const DashboardScreen: React.FC = () => {
           <div className="sm mu b">{dateLabel}</div>
           <div className="h2">{greeting}, {firstName}</div>
         </div>
-        <Link className="ib" to="/notifications" aria-label="Notifications">
+        <Link className={`ib ${unreadCount > 0 ? 'bell-ring' : ''}`} to="/notifications" aria-label="Notifications">
           <BellIcon />
           {unreadCount > 0 && <i className="pip" />}
         </Link>
@@ -68,7 +74,8 @@ export const DashboardScreen: React.FC = () => {
 
       <div className="bd pb" style={{ gap: 14 }}>
         {dashboardWidgets.includes('focus_ring') && (
-          <div className="card hi" style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          <div className="card hi" style={{ display: 'flex', gap: 16, alignItems: 'center', position: 'relative', overflow: 'hidden' }}>
+            <div className="ambient-orb" style={{ top: -60, right: -60, opacity: 0.25 }} />
             <div className="ring" style={{ '--p': pct } as React.CSSProperties}>
               <i style={{ background: 'var(--highlight)', color: 'var(--onac)', fontSize: focusScopeTotal >= 10 ? 16 : 20 }}>
                 {completedTodayCount}/{focusScopeTotal}
@@ -147,8 +154,8 @@ export const DashboardScreen: React.FC = () => {
                     return (
                       <div
                         key={t.id}
-                        className="li"
-                        style={{ cursor: 'pointer' }}
+                        className={`li ${recentlyDoneId === t.id ? 'task-done-flash' : ''}`}
+                        style={{ cursor: 'pointer', borderRadius: 12 }}
                         onClick={() => navigate(`/tasks/${t.id}`)}
                       >
                         <Checkbox checked={t.is_completed} onToggle={() => handleToggle(t)} />

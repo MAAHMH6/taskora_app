@@ -12,6 +12,7 @@ import { parseCaptureLocally } from '../lib/aiFallback';
 import { getLocalDateKey, parseLocalDate, toLocalDateIso } from '../lib/date';
 import { layoutOverlappingEvents } from '../lib/calendarLayout';
 import { getContrastText, buildModeTheme, DEFAULT_THEME, THEME_PRESETS, applyThemeToDocument } from '../lib/themes';
+import { isSoundEnabled, playUiSound, setSoundEnabled } from '../lib/sound';
 import type { CalendarEvent } from '../types/taskora';
 
 const Providers: React.FC<{ children: React.ReactNode }> = ({ children }) => (
@@ -64,8 +65,21 @@ describe('Taskora Core & Auth UI', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Slide 2' }));
     expect(screen.getByText(/Daily schedule built around your deadlines/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Slide 3' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next slide' }));
     expect(screen.getByText(/Gemini, Groq, OpenRouter, Claude & OpenAI/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Previous slide' }));
+    expect(screen.getByText(/Daily schedule built around your deadlines/i)).toBeInTheDocument();
+  });
+
+  it('toggles sound preference and safely handles sound playback in jsdom', () => {
+    expect(isSoundEnabled()).toBe(true);
+    setSoundEnabled(false);
+    expect(isSoundEnabled()).toBe(false);
+    expect(() => playUiSound('task_complete')).not.toThrow();
+    setSoundEnabled(true);
+    expect(isSoundEnabled()).toBe(true);
+    expect(() => playUiSound('task_add')).not.toThrow();
   });
 
   it('renders Sign in screen with password visibility toggle', () => {
