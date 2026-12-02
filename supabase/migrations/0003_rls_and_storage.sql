@@ -11,12 +11,12 @@ as $$
   select exists (
     select 1 from public.workspace_members wm
     where wm.workspace_id = ws_id
-      and wm.user_id = auth.uid()
+      and wm.user_id = (select auth.uid())
       and (wm.expires_at is null or wm.expires_at > now())
   )
   or exists (
     select 1 from public.workspaces w
-    where w.id = ws_id and w.owner_id = auth.uid()
+    where w.id = ws_id and w.owner_id = (select auth.uid())
   );
 $$;
 
@@ -30,13 +30,13 @@ as $$
   select exists (
     select 1 from public.workspace_members wm
     where wm.workspace_id = ws_id
-      and wm.user_id = auth.uid()
+      and wm.user_id = (select auth.uid())
       and wm.role in ('owner', 'editor')
       and (wm.expires_at is null or wm.expires_at > now())
   )
   or exists (
     select 1 from public.workspaces w
-    where w.id = ws_id and w.owner_id = auth.uid()
+    where w.id = ws_id and w.owner_id = (select auth.uid())
   );
 $$;
 
@@ -49,7 +49,7 @@ set search_path = public
 as $$
   select exists (
     select 1 from public.workspaces w
-    where w.id = ws_id and w.owner_id = auth.uid()
+    where w.id = ws_id and w.owner_id = (select auth.uid())
   );
 $$;
 
@@ -296,6 +296,10 @@ drop policy if exists "integrations_write" on public.integrations;
 create policy "integrations_write" on public.integrations for all using (public.can_edit_workspace(workspace_id)) with check (public.can_edit_workspace(workspace_id));
 
 -- 7. AI Catalog (public read for authenticated users) & Private AI user tables
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 drop policy if exists "ai_providers_read" on public.ai_providers;
 create policy "ai_providers_read" on public.ai_providers for select to authenticated using (true);
 drop policy if exists "ai_models_read" on public.ai_models;
@@ -378,6 +382,10 @@ create policy "taskora_files_update" on storage.objects
   using (
     bucket_id = 'taskora-files'
     and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
+    bucket_id = 'taskora-files'
+    and (storage.foldername(name))[1] = auth.uid()::text
   );
 
 drop policy if exists "taskora_files_delete" on storage.objects;
@@ -404,6 +412,10 @@ drop policy if exists "taskora_avatars_update" on storage.objects;
 create policy "taskora_avatars_update" on storage.objects
   for update to authenticated
   using (
+    bucket_id = 'taskora-avatars'
+    and (storage.foldername(name))[1] = auth.uid()::text
+  )
+  with check (
     bucket_id = 'taskora-avatars'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
