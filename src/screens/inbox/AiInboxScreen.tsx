@@ -110,17 +110,7 @@ export const AiInboxScreen: React.FC = () => {
         )}
       </div>
 
-      <div
-        className="tabwrap"
-        style={{
-          bottom: 88,
-          height: 'auto',
-          padding: '0 20px 14px',
-          display: 'flex',
-          gap: 10,
-          pointerEvents: 'auto',
-        }}
-      >
+      <div className="inbox-actions-bar">
         <Link className="btn sp" to="/inbox/text">
           <PlusIcon />
           Type

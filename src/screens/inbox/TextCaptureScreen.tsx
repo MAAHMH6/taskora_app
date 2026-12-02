@@ -34,6 +34,8 @@ export const TextCaptureScreen: React.FC = () => {
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Upload failed', 'er');
+    } finally {
+      e.target.value = '';
     }
   };
 
@@ -125,7 +127,19 @@ export const TextCaptureScreen: React.FC = () => {
             <ImageIcon className="ic sm" />
             Photo
           </button>
-          {attachedName && <span className="tag ac">{attachedName}</span>}
+          {attachedName && (
+            <button
+              type="button"
+              className="tag ac"
+              style={{ border: 0, cursor: 'pointer' }}
+              onClick={() => {
+                setAttachedId(null);
+                setAttachedName(null);
+              }}
+            >
+              {attachedName} ×
+            </button>
+          )}
         </div>
 
         <div className="card" style={{ background: 'var(--s2)', border: 0 }}>

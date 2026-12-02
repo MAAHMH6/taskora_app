@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { useWorkspace } from '../context/WorkspaceContext';
+import { UserAvatar } from './UI';
 import {
   ActivityPulseIcon,
   CalendarIcon,
@@ -57,21 +59,36 @@ export const AppShell: React.FC<AppShellProps> = ({
 }) => {
   const { pathname } = useLocation();
   const { profile } = useAuth();
+  const { navPrefs } = useTheme();
   const { activeWorkspace, notifications = [] } = useWorkspace();
   const unreadCount = notifications.filter((n) => !n.is_read).length;
 
-  const initials = (profile?.full_name || 'AM')
-    .split(' ')
-    .map((p) => p[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
+  const viewportClasses = [
+    'app-viewport',
+    showSidebar ? 'with-sidebar' : '',
+    wideDesktop ? 'wide-desktop' : '',
+    navPrefs.compact_nav ? 'compact-nav' : '',
+    showSidebar && navPrefs.sidebar_collapsed ? 'sidebar-collapsed' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const collapsed = navPrefs.sidebar_collapsed;
 
   return (
-    <div className="app-viewport">
+    <div className={viewportClasses}>
       {showSidebar && (
         <aside className="desktop-sidebar has-sidebar" aria-label="Workspace navigation">
-          <Link to="/dashboard" className="row" style={{ padding: '4px 8px 18px', textDecoration: 'none' }}>
+          <Link
+            to="/dashboard"
+            className="row"
+            title="Taskora Dashboard"
+            style={{
+              padding: collapsed ? '4px 0 18px' : '4px 8px 18px',
+              textDecoration: 'none',
+              justifyContent: collapsed ? 'center' : undefined,
+            }}
+          >
             <div
               style={{
                 width: 36,
@@ -81,17 +98,20 @@ export const AppShell: React.FC<AppShellProps> = ({
                 color: 'var(--onac)',
                 display: 'grid',
                 placeItems: 'center',
+                flexShrink: 0,
               }}
             >
               <LogoChecksIcon className="ic" />
             </div>
-            <div className="sp">
-              <div style={{ fontWeight: 800, letterSpacing: '0.04em', fontSize: 15 }}>TASKORA</div>
-              <div className="sm mu ell">{activeWorkspace?.name || 'Workspace'}</div>
-            </div>
+            {!collapsed && (
+              <div className="sp">
+                <div style={{ fontWeight: 800, letterSpacing: '0.04em', fontSize: 15 }}>TASKORA</div>
+                <div className="sm mu ell">{activeWorkspace?.name || 'Workspace'}</div>
+              </div>
+            )}
           </Link>
 
-          <div className="col" style={{ gap: 4, flex: 1 }}>
+          <div className="col" style={{ gap: 4, flex: 1, width: '100%' }}>
             {SIDEBAR_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.to || (item.to !== '/dashboard' && pathname.startsWith(item.to + '/'));
@@ -99,19 +119,17 @@ export const AppShell: React.FC<AppShellProps> = ({
                 <Link
                   key={item.to}
                   to={item.to}
-                  className="row"
+                  title={item.label}
+                  aria-label={item.label}
+                  className="row sidebar-link"
                   style={{
-                    padding: '9px 12px',
-                    borderRadius: 12,
-                    fontSize: 13,
-                    fontWeight: 700,
+                    justifyContent: collapsed ? 'center' : undefined,
                     background: isActive ? 'var(--s2)' : 'transparent',
                     color: isActive ? 'var(--ac)' : 'var(--mu)',
-                    textDecoration: 'none',
                   }}
                 >
                   <Icon className="ic sm" />
-                  <span className="sp ell">{item.label}</span>
+                  {!collapsed && <span className="sp ell">{item.label}</span>}
                 </Link>
               );
             })}
@@ -119,26 +137,28 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           <Link
             to="/settings"
+            title={profile?.full_name || 'Settings'}
             className="row"
             style={{
               marginTop: 12,
-              padding: '10px 10px',
+              padding: collapsed ? 8 : '10px 10px',
               borderRadius: 14,
               background: 'var(--s1)',
               border: '1px solid var(--line)',
               textDecoration: 'none',
               color: 'var(--tx)',
+              justifyContent: collapsed ? 'center' : undefined,
             }}
           >
-            <span className="av" style={{ width: 32, height: 32, background: 'var(--ac)', color: 'var(--onac)', border: 0 }}>
-              {initials}
-            </span>
-            <div className="sp">
-              <div className="sm b ell">{profile?.full_name || 'Account'}</div>
-              <div className="sm mu" style={{ fontSize: 11 }}>
-                {unreadCount > 0 ? `${unreadCount} unread` : 'Settings'}
+            <UserAvatar name={profile?.full_name || 'Account'} avatarUrl={profile?.avatar_url} size={32} fontSize={12} />
+            {!collapsed && (
+              <div className="sp">
+                <div className="sm b ell">{profile?.full_name || 'Account'}</div>
+                <div className="sm mu" style={{ fontSize: 11 }}>
+                  {unreadCount > 0 ? `${unreadCount} unread` : 'Settings'}
+                </div>
               </div>
-            </div>
+            )}
           </Link>
         </aside>
       )}

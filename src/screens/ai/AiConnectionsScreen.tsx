@@ -154,7 +154,7 @@ export const AiConnectionsScreen: React.FC = () => {
                     style={{ background: 'transparent', border: 0, color: 'var(--ac)', fontWeight: 700 }}
                   >
                     {aiProviders.map((p) => (
-                      <option key={p.id} value={p.id} style={{ background: '#131313' }}>{p.name}</option>
+                      <option key={p.id} value={p.id} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>{p.name}</option>
                     ))}
                   </select>
                 </div>
@@ -166,7 +166,7 @@ export const AiConnectionsScreen: React.FC = () => {
                     style={{ background: 'transparent', border: 0, color: 'var(--tx)', fontWeight: 700 }}
                   >
                     {aiProviders.filter((p) => p.is_free_tier).map((p) => (
-                      <option key={p.id} value={p.id} style={{ background: '#131313' }}>{p.name}</option>
+                      <option key={p.id} value={p.id} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>{p.name}</option>
                     ))}
                   </select>
                 </div>

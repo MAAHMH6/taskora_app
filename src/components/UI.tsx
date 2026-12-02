@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BackIcon, CheckIcon, CloseIcon } from './Icons';
 
@@ -67,6 +67,15 @@ export const BottomSheet: React.FC<{
   rightAction?: React.ReactNode;
   children: React.ReactNode;
 }> = ({ open, onClose, title, rightAction, children }) => {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <>
@@ -114,6 +123,32 @@ export function getInitials(name?: string | null): string {
     .slice(0, 2)
     .toUpperCase();
 }
+
+export const UserAvatar: React.FC<{
+  name?: string | null;
+  avatarUrl?: string | null;
+  size?: number;
+  fontSize?: number;
+  accent?: boolean;
+}> = ({ name, avatarUrl, size = 32, fontSize = 12, accent = true }) => (
+  <span
+    className="av"
+    style={{
+      width: size,
+      height: size,
+      fontSize,
+      background: accent ? 'var(--ac)' : 'var(--s3)',
+      color: accent ? 'var(--onac)' : 'var(--tx)',
+      border: 0,
+    }}
+  >
+    {avatarUrl ? (
+      <img src={avatarUrl} alt={name || 'User'} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+    ) : (
+      getInitials(name)
+    )}
+  </span>
+);
 
 export function priorityTagClass(priority: string): string {
   if (priority === 'urgent') return 'tag er';

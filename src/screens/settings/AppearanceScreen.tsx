@@ -379,6 +379,10 @@ export const AppearanceScreen: React.FC = () => {
                   <span className="sp b">Compact navigation</span>
                   <Switch checked={navPrefs.compact_nav} onChange={(v) => saveNavPrefs({ ...navPrefs, compact_nav: v })} />
                 </div>
+                <div className="li">
+                  <span className="sp b">Collapse desktop sidebar</span>
+                  <Switch checked={navPrefs.sidebar_collapsed} onChange={(v) => saveNavPrefs({ ...navPrefs, sidebar_collapsed: v })} />
+                </div>
               </div>
             </div>
           </div>

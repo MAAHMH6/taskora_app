@@ -24,7 +24,7 @@ import {
   UploadIcon,
   UsersIcon,
 } from '../../components/Icons';
-import { getInitials } from '../../components/UI';
+import { UserAvatar } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 
@@ -37,13 +37,8 @@ export const MenuScreen: React.FC = () => {
     <AppShell tab="more">
       <div className="top">
         <h1>More</h1>
-        <Link
-          to="/profile"
-          className="av"
-          style={{ width: 44, height: 44, background: 'var(--ac)', color: 'var(--onac)', fontSize: 15 }}
-          aria-label="Profile"
-        >
-          {getInitials(profile?.full_name)}
+        <Link to="/profile" aria-label="Profile">
+          <UserAvatar name={profile?.full_name} avatarUrl={profile?.avatar_url} size={44} fontSize={15} />
         </Link>
       </div>
 

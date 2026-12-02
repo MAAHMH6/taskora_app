@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
 import { BackIcon, ChevronRightIcon, PlusIcon } from '../../components/Icons';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { getLocalDateKey, toLocalDateIso } from '../../lib/date';
 
 export const CalendarMonthScreen: React.FC = () => {
   const { events, tasks } = useWorkspace();
-  const today = new Date();
+  const today = useMemo(() => new Date(), []);
   const [cursor, setCursor] = useState(new Date(today.getFullYear(), today.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState<Date>(today);
 
@@ -15,26 +16,29 @@ export const CalendarMonthScreen: React.FC = () => {
 
   const eventDateSet = useMemo(() => {
     const set = new Set<string>();
-    for (const e of events) set.add(e.start_at.slice(0, 10));
-    for (const t of tasks) if (t.due_date) set.add(t.due_date.slice(0, 10));
+    for (const e of events) set.add(getLocalDateKey(e.start_at));
+    for (const t of tasks) if (t.due_date) set.add(getLocalDateKey(t.due_date));
     return set;
   }, [events, tasks]);
 
   const calendarCells = useMemo(() => {
-    const firstDay = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
+    const year = cursor.getFullYear();
+    const month = cursor.getMonth();
+    const firstDay = new Date(year, month, 1);
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
     const startWeekday = (firstDay.getDay() + 6) % 7; // Mon=0..Sun=6
-    const startCell = new Date(firstDay);
-    startCell.setDate(firstDay.getDate() - startWeekday);
+    const totalCells = startWeekday + daysInMonth > 35 ? 42 : 35;
 
-    return Array.from({ length: 35 }, (_, i) => {
-      const d = new Date(startCell);
-      d.setDate(startCell.getDate() + i);
-      const iso = d.toISOString().slice(0, 10);
+    const startCell = new Date(year, month, 1 - startWeekday);
+
+    return Array.from({ length: totalCells }, (_, i) => {
+      const d = new Date(startCell.getFullYear(), startCell.getMonth(), startCell.getDate() + i);
+      const iso = toLocalDateIso(d);
       return {
         date: d,
         iso,
         day: d.getDate(),
-        otherMonth: d.getMonth() !== cursor.getMonth(),
+        otherMonth: d.getMonth() !== month,
         isToday: d.toDateString() === today.toDateString(),
         isSelected: d.toDateString() === selectedDate.toDateString(),
         hasEvent: eventDateSet.has(iso),
@@ -42,9 +46,9 @@ export const CalendarMonthScreen: React.FC = () => {
     });
   }, [cursor, selectedDate, eventDateSet, today]);
 
-  const selectedIso = selectedDate.toISOString().slice(0, 10);
-  const dayEvents = events.filter((e) => e.start_at.slice(0, 10) === selectedIso);
-  const dayTasks = tasks.filter((t) => t.due_date && t.due_date.slice(0, 10) === selectedIso);
+  const selectedIso = toLocalDateIso(selectedDate);
+  const dayEvents = events.filter((e) => getLocalDateKey(e.start_at) === selectedIso);
+  const dayTasks = tasks.filter((t) => t.due_date && getLocalDateKey(t.due_date) === selectedIso);
 
   const prevMonth = () => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1));
   const nextMonth = () => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1));

@@ -69,11 +69,15 @@ interface WorkspaceContextValue {
   toggleTaskComplete: (task: Task) => Promise<void>;
   addSubtask: (taskId: string, title: string) => Promise<void>;
   toggleSubtask: (subtask: Subtask) => Promise<void>;
+  saveTaskTags: (taskId: string, tagNames: string[]) => Promise<void>;
+  createReminder: (input: { taskId?: string | null; eventId?: string | null; remindAt: string; label: string }) => Promise<void>;
   // Recurring & Templates
   createRecurringTask: (input: Partial<RecurringTask>) => Promise<void>;
   toggleRecurringTask: (item: RecurringTask) => Promise<void>;
+  deleteRecurringTask: (id: string) => Promise<void>;
   createTaskTemplate: (input: Partial<TaskTemplate>) => Promise<void>;
   applyTaskTemplate: (tpl: TaskTemplate) => Promise<number>;
+  deleteTaskTemplate: (id: string) => Promise<void>;
   // Projects
   createProject: (input: Partial<Project>) => Promise<Project | null>;
   updateProject: (id: string, patch: Partial<Project>) => Promise<void>;
@@ -96,8 +100,9 @@ interface WorkspaceContextValue {
   updateUserPreferences: (patch: Partial<UserPreferences>) => Promise<void>;
   // Collaboration & Integrations
   inviteMember: (email: string, role: 'editor' | 'viewer' | 'guest') => Promise<{ error: string | null }>;
+  revokeInvitation: (id: string) => Promise<void>;
   toggleShareLink: (enabled: boolean) => Promise<void>;
-  toggleIntegration: (providerKey: string, displayName: string, category: string) => Promise<void>;
+  toggleIntegration: (providerKey: string, displayName: string, category: string, config?: Record<string, unknown>) => Promise<void>;
   // AI
   updateAIPreferences: (patch: Partial<AIPreferences>) => Promise<void>;
   updateAIPermissions: (patch: Partial<AIPermissions>) => Promise<void>;
@@ -406,6 +411,33 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     );
   };
 
+  const saveTaskTags = async (taskId: string, tagNames: string[]) => {
+    if (!supabase || !user || !activeWorkspace || tagNames.length === 0) return;
+    const uniqueNames = Array.from(new Set(tagNames.map((n) => n.trim().replace(/^#/, '')).filter(Boolean)));
+    for (const name of uniqueNames) {
+      const { data: tagRow } = await supabase
+        .from('tags')
+        .upsert({ workspace_id: activeWorkspace.id, owner_id: user.id, name }, { onConflict: 'workspace_id,name' })
+        .select('id')
+        .single();
+      if (tagRow?.id) {
+        await supabase.from('task_tags').upsert({ task_id: taskId, tag_id: tagRow.id }, { onConflict: 'task_id,tag_id' });
+      }
+    }
+  };
+
+  const createReminder = async (input: { taskId?: string | null; eventId?: string | null; remindAt: string; label: string }) => {
+    if (!supabase || !user || !activeWorkspace) return;
+    await supabase.from('reminders').insert({
+      workspace_id: activeWorkspace.id,
+      owner_id: user.id,
+      task_id: input.taskId ?? null,
+      event_id: input.eventId ?? null,
+      remind_at: input.remindAt,
+      label: input.label,
+    });
+  };
+
   const createRecurringTask = async (input: Partial<RecurringTask>) => {
     if (!supabase || !user || !activeWorkspace) return;
     const { data, error } = await supabase
@@ -421,6 +453,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     if (!supabase) return;
     const { data } = await supabase.from('recurring_tasks').update({ is_active: !item.is_active }).eq('id', item.id).select('*').single();
     if (data) setRecurringTasks((prev) => prev.map((r) => (r.id === item.id ? (data as RecurringTask) : r)));
+  };
+
+  const deleteRecurringTask = async (id: string) => {
+    if (!supabase) return;
+    await supabase.from('recurring_tasks').delete().eq('id', id);
+    setRecurringTasks((prev) => prev.filter((r) => r.id !== id));
   };
 
   const createTaskTemplate = async (input: Partial<TaskTemplate>) => {
@@ -441,6 +479,12 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       count++;
     }
     return count;
+  };
+
+  const deleteTaskTemplate = async (id: string) => {
+    if (!supabase) return;
+    await supabase.from('task_templates').delete().eq('id', id);
+    setTaskTemplates((prev) => prev.filter((t) => t.id !== id));
   };
 
   const createProject = async (input: Partial<Project>) => {
@@ -627,13 +671,24 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return { error: null };
   };
 
+  const revokeInvitation = async (id: string) => {
+    if (!supabase) return;
+    const { data } = await supabase
+      .from('workspace_invitations')
+      .update({ status: 'revoked' })
+      .eq('id', id)
+      .select('*')
+      .single();
+    if (data) setInvitations((prev) => prev.map((inv) => (inv.id === id ? (data as WorkspaceInvitation) : inv)));
+  };
+
   const toggleShareLink = async (enabled: boolean) => {
     if (!supabase || !activeWorkspace) return;
     const { data } = await supabase.from('workspaces').update({ shareable_link_enabled: enabled }).eq('id', activeWorkspace.id).select('*').single();
     if (data) setWorkspaces((prev) => prev.map((w) => (w.id === activeWorkspace.id ? (data as Workspace) : w)));
   };
 
-  const toggleIntegration = async (providerKey: string, displayName: string, category: string) => {
+  const toggleIntegration = async (providerKey: string, displayName: string, category: string, config?: Record<string, unknown>) => {
     if (!supabase || !user || !activeWorkspace) return;
     const existing = integrations.find((i) => i.provider_key === providerKey);
     const nextStatus = existing?.status === 'connected' ? 'disconnected' : 'connected';
@@ -647,6 +702,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           display_name: displayName,
           category,
           status: nextStatus,
+          config: config ?? existing?.config ?? {},
           connected_at: nextStatus === 'connected' ? new Date().toISOString() : null,
         },
         { onConflict: 'workspace_id,provider_key' }
@@ -684,7 +740,21 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const invokeEdgeFunction = async <T = Record<string, unknown>>(fnName: string, body: Record<string, unknown>) => {
     if (!supabase) return { data: null, error: 'Supabase is not configured' };
     const { data, error } = await supabase.functions.invoke<T>(fnName, { body });
-    if (error) return { data: null, error: error.message };
+    if (error) {
+      let detail = error.message;
+      const ctx = (error as { context?: unknown }).context;
+      if (ctx && typeof (ctx as Response).clone === 'function') {
+        try {
+          const parsed = (await (ctx as Response).clone().json()) as { error?: string; message?: string };
+          if (parsed?.message || parsed?.error) {
+            detail = parsed.message || parsed.error || detail;
+          }
+        } catch {
+          // keep default message if response body is not JSON
+        }
+      }
+      return { data: null, error: detail };
+    }
     return { data: data ?? null, error: null };
   };
 
@@ -746,10 +816,14 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         toggleTaskComplete,
         addSubtask,
         toggleSubtask,
+        saveTaskTags,
+        createReminder,
         createRecurringTask,
         toggleRecurringTask,
+        deleteRecurringTask,
         createTaskTemplate,
         applyTaskTemplate,
+        deleteTaskTemplate,
         createProject,
         updateProject,
         deleteProject,
@@ -765,6 +839,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         markNotificationRead,
         updateUserPreferences,
         inviteMember,
+        revokeInvitation,
         toggleShareLink,
         toggleIntegration,
         updateAIPreferences,

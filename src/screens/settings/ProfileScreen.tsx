@@ -122,20 +122,20 @@ export const ProfileScreen: React.FC = () => {
             <div className="li">
               <span className="sp b">Language</span>
               <select value={language} onChange={(e) => setLanguage(e.target.value)} style={{ background: 'transparent', border: 0, color: 'var(--mu)', fontWeight: 700 }}>
-                <option value="English" style={{ background: '#131313' }}>English</option>
-                <option value="Spanish" style={{ background: '#131313' }}>Spanish</option>
-                <option value="French" style={{ background: '#131313' }}>French</option>
-                <option value="German" style={{ background: '#131313' }}>German</option>
+                <option value="English" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>English</option>
+                <option value="Spanish" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>Spanish</option>
+                <option value="French" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>French</option>
+                <option value="German" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>German</option>
               </select>
             </div>
             <div className="li">
               <span className="sp b">Time zone</span>
               <select value={timezone} onChange={(e) => setTimezone(e.target.value)} style={{ background: 'transparent', border: 0, color: 'var(--mu)', fontWeight: 700 }}>
-                <option value="Automatic" style={{ background: '#131313' }}>Automatic</option>
-                <option value="UTC" style={{ background: '#131313' }}>UTC</option>
-                <option value="America/New_York" style={{ background: '#131313' }}>Eastern (US)</option>
-                <option value="Europe/London" style={{ background: '#131313' }}>London</option>
-                <option value="Asia/Dubai" style={{ background: '#131313' }}>Dubai</option>
+                <option value="Automatic" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>Automatic</option>
+                <option value="UTC" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>UTC</option>
+                <option value="America/New_York" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>Eastern (US)</option>
+                <option value="Europe/London" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>London</option>
+                <option value="Asia/Dubai" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>Dubai</option>
               </select>
             </div>
           </div>

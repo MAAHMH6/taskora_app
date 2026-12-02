@@ -13,7 +13,8 @@ export const FocusModeScreen: React.FC = () => {
   const { showToast } = useToast();
 
   const openTasks = tasks.filter((t) => !t.is_completed);
-  const initialTaskId = params.get('taskId') || openTasks[0]?.id || null;
+  const taskIdParam = params.get('taskId');
+  const initialTaskId = taskIdParam || openTasks[0]?.id || null;
 
   const [mode, setMode] = useState<'pomodoro' | 'custom' | 'stopwatch'>('pomodoro');
   const [taskId, setTaskId] = useState<string | null>(initialTaskId);
@@ -26,6 +27,14 @@ export const FocusModeScreen: React.FC = () => {
 
   const startedAtRef = useRef<string>(new Date().toISOString());
   const selectedTask = tasks.find((t) => t.id === taskId);
+
+  useEffect(() => {
+    if (taskIdParam) {
+      setTaskId(taskIdParam);
+    } else if (!taskId && openTasks.length > 0) {
+      setTaskId(openTasks[0].id);
+    }
+  }, [taskIdParam, openTasks.length]);
 
   useEffect(() => {
     if (!running) return;
@@ -140,7 +149,7 @@ export const FocusModeScreen: React.FC = () => {
         </div>
 
         <div className="ring" style={{ '--p': progressPct, width: 250, height: 250, marginTop: 6 } as React.CSSProperties}>
-          <i style={{ width: 218, height: 218, background: 'var(--bg)', flexDirection: 'column' }}>
+          <i style={{ width: 218, height: 218, background: 'var(--bg)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
             <span style={{ fontSize: 58, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1 }}>
               {mm}:{ss}
             </span>

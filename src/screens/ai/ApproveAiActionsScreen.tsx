@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
 import { SparkleIcon, WarningIcon } from '../../components/Icons';
@@ -19,6 +19,10 @@ export const ApproveAiActionsScreen: React.FC = () => {
   const actions = request?.actions_json ?? [];
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set(actions.map((a) => a.id)));
   const [executing, setExecuting] = useState(false);
+
+  useEffect(() => {
+    setSelectedIds(new Set((request?.actions_json ?? []).map((a) => a.id)));
+  }, [request?.id]);
 
   const grouped = useMemo(() => {
     const map = new Map<string, typeof actions>();

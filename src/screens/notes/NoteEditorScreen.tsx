@@ -180,9 +180,9 @@ export const NoteEditorScreen: React.FC = () => {
             className="tag ac"
             style={{ border: 0, cursor: 'pointer' }}
           >
-            <option value="" style={{ background: '#131313' }}>Personal</option>
+            <option value="" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>Personal</option>
             {projects.map((p) => (
-              <option key={p.id} value={p.id} style={{ background: '#131313' }}>{p.name}</option>
+              <option key={p.id} value={p.id} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>{p.name}</option>
             ))}
           </select>
           <select
@@ -191,9 +191,9 @@ export const NoteEditorScreen: React.FC = () => {
             className="tag"
             style={{ border: 0, cursor: 'pointer' }}
           >
-            <option value="" style={{ background: '#131313' }}>No folder</option>
+            <option value="" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>No folder</option>
             {folders.map((f) => (
-              <option key={f.id} value={f.id} style={{ background: '#131313' }}>{f.name}</option>
+              <option key={f.id} value={f.id} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>{f.name}</option>
             ))}
           </select>
           <button

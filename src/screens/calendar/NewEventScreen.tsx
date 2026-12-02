@@ -5,6 +5,7 @@ import { CalendarIcon, ClockIcon, FolderIcon, RepeatIcon, BellIcon } from '../..
 import { BackButton } from '../../components/UI';
 import { useToast } from '../../context/ToastContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { toLocalDateIso } from '../../lib/date';
 
 export const NewEventScreen: React.FC = () => {
   const [params] = useSearchParams();
@@ -14,7 +15,7 @@ export const NewEventScreen: React.FC = () => {
 
   const [title, setTitle] = useState('');
   const [eventType, setEventType] = useState<'event' | 'appointment' | 'task_block'>('event');
-  const [date, setDate] = useState(params.get('date') || new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(params.get('date') || toLocalDateIso());
   const [startTime, setStartTime] = useState('10:00');
   const [endTime, setEndTime] = useState('10:30');
   const [repeatRule, setRepeatRule] = useState('never');
@@ -32,10 +33,16 @@ export const NewEventScreen: React.FC = () => {
       showToast('Enter an event title', 'er');
       return;
     }
+    const startLocal = new Date(`${date}T${startTime}:00`);
+    const endLocal = new Date(`${date}T${endTime}:00`);
+    if (endLocal.getTime() <= startLocal.getTime()) {
+      showToast('End time must be after start time', 'er');
+      return;
+    }
     setSaving(true);
     try {
-      const startAt = new Date(`${date}T${startTime}:00`).toISOString();
-      const endAt = new Date(`${date}T${endTime}:00`).toISOString();
+      const startAt = startLocal.toISOString();
+      const endAt = endLocal.toISOString();
       await createEvent({
         title: title.trim(),
         event_type: eventType,
@@ -95,28 +102,28 @@ export const NewEventScreen: React.FC = () => {
             <RepeatIcon className="ic mu" />
             <span className="sp">Repeat</span>
             <select value={repeatRule} onChange={(e) => setRepeatRule(e.target.value)} style={{ background: 'transparent', border: 0, color: 'var(--tx)', fontWeight: 700 }}>
-              <option value="never" style={{ background: '#131313' }}>Never</option>
-              <option value="daily" style={{ background: '#131313' }}>Daily</option>
-              <option value="weekly" style={{ background: '#131313' }}>Weekly</option>
-              <option value="monthly" style={{ background: '#131313' }}>Monthly</option>
+              <option value="never" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>Never</option>
+              <option value="daily" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>Daily</option>
+              <option value="weekly" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>Weekly</option>
+              <option value="monthly" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>Monthly</option>
             </select>
           </div>
           <div className="li">
             <BellIcon className="ic mu" />
             <span className="sp">Reminder</span>
             <select value={reminderMinutes} onChange={(e) => setReminderMinutes(Number(e.target.value))} style={{ background: 'transparent', border: 0, color: 'var(--tx)', fontWeight: 700 }}>
-              <option value={0} style={{ background: '#131313' }}>At time</option>
-              <option value={15} style={{ background: '#131313' }}>15 min before</option>
-              <option value={60} style={{ background: '#131313' }}>1 hour before</option>
+              <option value={0} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>At time</option>
+              <option value={15} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>15 min before</option>
+              <option value={60} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>1 hour before</option>
             </select>
           </div>
           <div className="li">
             <FolderIcon className="ic mu" />
             <span className="sp">Project</span>
             <select value={projectId} onChange={(e) => setProjectId(e.target.value)} style={{ background: 'transparent', border: 0, color: 'var(--tx)', fontWeight: 700 }}>
-              <option value="" style={{ background: '#131313' }}>None</option>
+              <option value="" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>None</option>
               {projects.map((p) => (
-                <option key={p.id} value={p.id} style={{ background: '#131313' }}>{p.name}</option>
+                <option key={p.id} value={p.id} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>{p.name}</option>
               ))}
             </select>
           </div>

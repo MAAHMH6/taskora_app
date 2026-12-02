@@ -41,6 +41,10 @@ Deno.serve(async (req) => {
         .maybeSingle();
 
       if (!invite) return jsonResponse({ error: 'Invitation not found or expired' }, 404);
+      if (invite.expires_at && new Date(invite.expires_at).getTime() < Date.now()) {
+        await adminClient.from('workspace_invitations').update({ status: 'expired' }).eq('id', invite.id);
+        return jsonResponse({ error: 'Invitation has expired' }, 410);
+      }
 
       await adminClient.from('workspace_members').upsert(
         {
@@ -57,9 +61,15 @@ Deno.serve(async (req) => {
 
     if (action === 'delete_account') {
       // Clean up owned storage objects first
-      const { data: files } = await adminClient.storage.from('taskora-files').list(user.id);
+      const [{ data: files }, { data: avatars }] = await Promise.all([
+        adminClient.storage.from('taskora-files').list(user.id),
+        adminClient.storage.from('taskora-avatars').list(user.id),
+      ]);
       if (files?.length) {
         await adminClient.storage.from('taskora-files').remove(files.map((f) => `${user.id}/${f.name}`));
+      }
+      if (avatars?.length) {
+        await adminClient.storage.from('taskora-avatars').remove(avatars.map((f) => `${user.id}/${f.name}`));
       }
       const { error: delErr } = await adminClient.auth.admin.deleteUser(user.id);
       if (delErr) throw delErr;

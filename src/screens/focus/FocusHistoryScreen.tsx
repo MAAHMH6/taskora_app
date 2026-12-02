@@ -3,6 +3,7 @@ import { AppShell } from '../../components/AppShell';
 import { TargetIcon } from '../../components/Icons';
 import { BackButton, EmptyState, formatShortDate } from '../../components/UI';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { getLocalDateKey, toLocalDateIso } from '../../lib/date';
 
 export const FocusHistoryScreen: React.FC = () => {
   const { focusSessions, tasks } = useWorkspace();
@@ -32,10 +33,11 @@ export const FocusHistoryScreen: React.FC = () => {
   const todayIdx = (now.getDay() + 6) % 7;
 
   const streakDays = useMemo(() => {
-    const daySet = new Set(focusSessions.map((s) => s.started_at.slice(0, 10)));
+    const daySet = new Set(focusSessions.map((s) => getLocalDateKey(s.started_at)));
     let streak = 0;
+    const base = new Date();
     for (let i = 0; i < 30; i++) {
-      const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+      const d = toLocalDateIso(new Date(base.getFullYear(), base.getMonth(), base.getDate() - i));
       if (daySet.has(d)) streak++;
       else if (i > 0) break;
     }

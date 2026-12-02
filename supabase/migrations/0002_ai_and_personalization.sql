@@ -84,18 +84,20 @@ create table if not exists public.user_ai_connections (
   unique(user_id, provider_id)
 );
 
+drop trigger if exists trg_user_ai_connections_updated_at on public.user_ai_connections;
 create trigger trg_user_ai_connections_updated_at
   before update on public.user_ai_connections
   for each row execute function public.set_updated_at();
 
--- Safe view for client queries that NEVER exposes encrypted_api_key
+-- Safe view for client queries that NEVER exposes encrypted_api_key and scopes to auth.uid()
 create or replace view public.user_ai_connections_safe as
 select
   id, user_id, provider_id, selected_model_slug, key_last4, custom_base_url,
   action_mode, monthly_token_limit, status, last_tested_at, last_latency_ms,
   created_at, updated_at,
   (encrypted_api_key is not null and length(encrypted_api_key) > 0) as has_key
-from public.user_ai_connections;
+from public.user_ai_connections
+where user_id = auth.uid();
 
 -- 3. AI PREFERENCES & PERMISSIONS
 create table if not exists public.ai_preferences (
@@ -138,6 +140,7 @@ create table if not exists public.ai_conversations (
 );
 
 create index if not exists idx_ai_conversations_user on public.ai_conversations(user_id, updated_at desc);
+drop trigger if exists trg_ai_conversations_updated_at on public.ai_conversations;
 create trigger trg_ai_conversations_updated_at
   before update on public.ai_conversations
   for each row execute function public.set_updated_at();
@@ -223,6 +226,7 @@ create table if not exists public.ai_inbox_captures (
 );
 
 create index if not exists idx_ai_inbox_ws on public.ai_inbox_captures(workspace_id, created_at desc);
+drop trigger if exists trg_ai_inbox_updated_at on public.ai_inbox_captures;
 create trigger trg_ai_inbox_updated_at
   before update on public.ai_inbox_captures
   for each row execute function public.set_updated_at();

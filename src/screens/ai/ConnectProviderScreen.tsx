@@ -31,8 +31,24 @@ export const ConnectProviderScreen: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (provider && !selectedModel) setSelectedModel(provider.default_model_slug);
-  }, [provider?.id]);
+    if (existing) {
+      setApiKey(existing.key_last4 ? `••••${existing.key_last4}` : '');
+      setSelectedModel(existing.selected_model_slug || provider?.default_model_slug || '');
+      setCustomBaseUrl(existing.custom_base_url || provider?.base_url || '');
+      setActionMode(existing.action_mode || 'approval');
+      setMonthlyLimit(existing.monthly_token_limit || 500000);
+      if (existing.last_tested_at) {
+        setTestState({
+          ok: existing.status === 'connected',
+          label: existing.status === 'connected' ? 'Connection test passed' : 'Connection issue',
+          sub: `Responded in ${((existing.last_latency_ms || 900) / 1000).toFixed(1)} s`,
+        });
+      }
+    } else if (provider) {
+      setSelectedModel((prev) => prev || provider.default_model_slug);
+      setCustomBaseUrl((prev) => prev || provider.base_url || '');
+    }
+  }, [existing?.id, provider?.id]);
 
   const handleTest = async () => {
     setTesting(true);
@@ -59,6 +75,10 @@ export const ConnectProviderScreen: React.FC = () => {
   };
 
   const handleSave = async () => {
+    if (providerId !== 'taskora_default' && !apiKey.trim() && !existing?.has_key) {
+      showToast('Paste an API key first to connect this provider', 'er');
+      return;
+    }
     setSaving(true);
     const { error } = await invokeEdgeFunction('ai-connect', {
       action: 'save',
@@ -141,7 +161,7 @@ export const ConnectProviderScreen: React.FC = () => {
               style={{ background: 'transparent', border: 0, color: 'var(--tx)', width: '100%', fontWeight: 700 }}
             >
               {providerModels.map((m) => (
-                <option key={m.id} value={m.id} style={{ background: '#131313' }}>
+                <option key={m.id} value={m.id} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>
                   {m.name} {m.is_free_tier ? '(Free tier)' : ''}
                 </option>
               ))}

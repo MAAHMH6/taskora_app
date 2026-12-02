@@ -1,4 +1,5 @@
 import type { ExtractedTaskDraft, TaskPriority } from '../types/taskora';
+import { toLocalDateIso } from './date';
 
 export function parseCaptureLocally(rawText: string): ExtractedTaskDraft[] {
   const parts = rawText
@@ -19,13 +20,13 @@ export function parseCaptureLocally(rawText: string): ExtractedTaskDraft[] {
     const now = new Date();
     if (lower.includes('tomorrow')) {
       dueLabel = 'Tomorrow';
-      dueDate = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
+      dueDate = toLocalDateIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
     } else if (lower.includes('today')) {
       dueLabel = 'Today';
-      dueDate = now.toISOString().slice(0, 10);
+      dueDate = toLocalDateIso(now);
     } else if (lower.includes('next week')) {
       dueLabel = 'Next week';
-      dueDate = new Date(now.getTime() + 7 * 86400000).toISOString().slice(0, 10);
+      dueDate = toLocalDateIso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7));
     }
 
     const cleanTitle = chunk.charAt(0).toUpperCase() + chunk.slice(1).replace(/\.$/, '');

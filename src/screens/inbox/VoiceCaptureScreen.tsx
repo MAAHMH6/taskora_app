@@ -26,8 +26,17 @@ export const VoiceCaptureScreen: React.FC = () => {
   useEffect(() => {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
-      recognitionRef.current?.stop();
-      mediaRecorderRef.current?.stop();
+      try {
+        recognitionRef.current?.stop();
+      } catch {
+        // ignore if already stopped
+      }
+      if (mediaRecorderRef.current) {
+        if (mediaRecorderRef.current.state === 'recording') {
+          mediaRecorderRef.current.stop();
+        }
+        mediaRecorderRef.current.stream?.getTracks().forEach((t) => t.stop());
+      }
     };
   }, []);
 
@@ -101,17 +110,26 @@ export const VoiceCaptureScreen: React.FC = () => {
     if (!finalTranscript && audioChunksRef.current.length > 0) {
       setProcessing(true);
       const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-      const buf = await blob.arrayBuffer();
-      const bytes = new Uint8Array(buf);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      const base64 = btoa(bin);
-      const { data: tData } = await invokeEdgeFunction<{ transcript: string }>('ai-gateway', {
-        mode: 'transcribe',
-        audioBase64: base64,
-        mimeType: 'audio/webm',
+      const base64 = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          const result = String(reader.result || '');
+          resolve(result.includes(',') ? result.split(',')[1] : '');
+        };
+        reader.readAsDataURL(blob);
       });
-      if (tData?.transcript) finalTranscript = tData.transcript;
+      if (base64) {
+        const { data: tData, error: tErr } = await invokeEdgeFunction<{ transcript: string }>('ai-gateway', {
+          mode: 'transcribe',
+          audioBase64: base64,
+          mimeType: 'audio/webm',
+        });
+        if (tErr) {
+          showToast(tErr, 'er');
+        } else if (tData?.transcript) {
+          finalTranscript = tData.transcript;
+        }
+      }
     }
 
     if (!finalTranscript) {

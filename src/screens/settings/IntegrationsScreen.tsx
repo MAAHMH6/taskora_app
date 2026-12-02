@@ -24,14 +24,22 @@ export const IntegrationsScreen: React.FC = () => {
   const [webhookUrl, setWebhookUrl] = useState('');
 
   const statusMap = new Map(integrations.map((i) => [i.provider_key, i.status]));
+  const integrationMap = new Map(integrations.map((i) => [i.provider_key, i]));
 
   const filtered = CATALOG.filter((item) => {
     if (tab === 'all') return true;
     return item.category === tab;
   });
 
+  const openConfig = (item: (typeof CATALOG)[0]) => {
+    const existing = integrationMap.get(item.key);
+    const savedUrl = typeof existing?.config?.webhookUrl === 'string' ? existing.config.webhookUrl : '';
+    setWebhookUrl(savedUrl);
+    setConfigItem(item);
+  };
+
   const handleToggle = async (item: (typeof CATALOG)[0]) => {
-    await toggleIntegration(item.key, item.name, item.category);
+    await toggleIntegration(item.key, item.name, item.category, { webhookUrl: webhookUrl.trim() });
     const wasConnected = statusMap.get(item.key) === 'connected';
     showToast(wasConnected ? `Disconnected ${item.name}` : `Connected ${item.name}`, 'ok');
     setConfigItem(null);
@@ -77,7 +85,7 @@ export const IntegrationsScreen: React.FC = () => {
                     type="button"
                     className={connected ? 'tag ok' : 'btn s dark'}
                     style={{ border: 0, cursor: 'pointer' }}
-                    onClick={() => setConfigItem(item)}
+                    onClick={() => openConfig(item)}
                   >
                     {connected ? 'Connected' : 'Connect'}
                   </button>

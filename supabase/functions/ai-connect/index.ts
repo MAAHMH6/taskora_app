@@ -84,6 +84,12 @@ Deno.serve(async (req) => {
     }
 
     if (action === 'save') {
+      const { data: providerRow } = await adminClient
+        .from('ai_providers')
+        .select('default_model_slug')
+        .eq('id', providerId)
+        .maybeSingle();
+
       const { data: existing } = await adminClient
         .from('user_ai_connections')
         .select('encrypted_api_key, key_last4')
@@ -105,7 +111,7 @@ Deno.serve(async (req) => {
           {
             user_id: user.id,
             provider_id: providerId,
-            selected_model_slug: selectedModelSlug || 'auto-free',
+            selected_model_slug: selectedModelSlug || providerRow?.default_model_slug || 'auto-free',
             encrypted_api_key: encrypted,
             key_last4: last4,
             custom_base_url: customBaseUrl || null,

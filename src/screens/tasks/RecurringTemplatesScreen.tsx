@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
-import { FlagIcon, PlusIcon, RepeatIcon, UsersIcon } from '../../components/Icons';
+import { FlagIcon, PlusIcon, RepeatIcon, TrashIcon, UsersIcon } from '../../components/Icons';
 import { BackButton, BottomSheet, EmptyState, Switch } from '../../components/UI';
 import { useToast } from '../../context/ToastContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -11,7 +11,21 @@ export const RecurringTemplatesScreen: React.FC = () => {
   const initialTab = params.get('tab') === 'templates' ? 'templates' : 'recurring';
   const [tab, setTab] = useState<'recurring' | 'templates'>(initialTab);
 
-  const { recurringTasks, taskTemplates, toggleRecurringTask, createRecurringTask, createTaskTemplate, applyTaskTemplate } = useWorkspace();
+  useEffect(() => {
+    const paramTab = params.get('tab') === 'templates' ? 'templates' : 'recurring';
+    setTab(paramTab);
+  }, [params]);
+
+  const {
+    recurringTasks,
+    taskTemplates,
+    toggleRecurringTask,
+    createRecurringTask,
+    deleteRecurringTask,
+    createTaskTemplate,
+    applyTaskTemplate,
+    deleteTaskTemplate,
+  } = useWorkspace();
   const { showToast } = useToast();
 
   const [newRecOpen, setNewRecOpen] = useState(false);
@@ -75,69 +89,89 @@ export const RecurringTemplatesScreen: React.FC = () => {
           </button>
         </div>
 
-        {tab === 'recurring' && (
+        {tab === 'recurring' ? (
+          recurringTasks.length === 0 ? (
+            <EmptyState
+              title="No recurring tasks yet"
+              subtitle="Automate weekly reviews, standups, or study routines."
+              action={<button type="button" className="btn s" onClick={() => setNewRecOpen(true)}>Add recurring</button>}
+            />
+          ) : (
+            <div className="card" style={{ padding: '4px 16px' }}>
+              <div className="list">
+                {recurringTasks.map((r) => (
+                  <div key={r.id} className="li">
+                    <div className="ico"><RepeatIcon /></div>
+                    <div className="sp">
+                      <div className="b">{r.title}</div>
+                      <div className="sm mu">{r.schedule_label}</div>
+                    </div>
+                    <Switch checked={r.is_active} onChange={() => toggleRecurringTask(r)} ariaLabel={`Toggle ${r.title}`} />
+                    <button
+                      type="button"
+                      className="ib"
+                      style={{ width: 32, height: 32 }}
+                      aria-label={`Delete ${r.title}`}
+                      onClick={() => deleteRecurringTask(r.id)}
+                    >
+                      <TrashIcon className="ic sm mu" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )
+        ) : (
           <>
-            {recurringTasks.length === 0 ? (
+            <div className="sec">
+              <span className="h2">Task templates</span>
+              <button
+                type="button"
+                className="sm ac b"
+                style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
+                onClick={() => setNewTplOpen(true)}
+              >
+                New
+              </button>
+            </div>
+
+            {taskTemplates.length === 0 ? (
               <EmptyState
-                title="No recurring tasks yet"
-                subtitle="Automate weekly reviews, standups, or study routines."
-                action={<button type="button" className="btn s" onClick={() => setNewRecOpen(true)}>Add recurring</button>}
+                title="No templates yet"
+                subtitle="Save reusable task checklists to launch projects faster."
+                action={<button type="button" className="btn s" onClick={() => setNewTplOpen(true)}>Create template</button>}
               />
             ) : (
-              <div className="card" style={{ padding: '4px 16px' }}>
-                <div className="list">
-                  {recurringTasks.map((r) => (
-                    <div key={r.id} className="li">
-                      <div className="ico"><RepeatIcon /></div>
-                      <div className="sp">
-                        <div className="b">{r.title}</div>
-                        <div className="sm mu">{r.schedule_label}</div>
+              <div className="grid2">
+                {taskTemplates.map((tpl, idx) => (
+                  <div key={tpl.id} className="card" style={{ padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div className="row" style={{ justifyContent: 'space-between' }}>
+                      <div className="ico">
+                        {idx % 2 === 0 ? <FlagIcon /> : <UsersIcon />}
                       </div>
-                      <Switch checked={r.is_active} onChange={() => toggleRecurringTask(r)} ariaLabel={`Toggle ${r.title}`} />
+                      <button
+                        type="button"
+                        className="ib"
+                        style={{ width: 30, height: 30 }}
+                        aria-label={`Delete ${tpl.name}`}
+                        onClick={() => deleteTaskTemplate(tpl.id)}
+                      >
+                        <TrashIcon className="ic sm mu" />
+                      </button>
                     </div>
-                  ))}
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => handleUseTemplate(tpl)}
+                      style={{ background: 'transparent', border: 0, padding: 0, textAlign: 'left', color: 'inherit', cursor: 'pointer' }}
+                    >
+                      <div className="b">{tpl.name}</div>
+                      <div className="sm mu">{tpl.tasks_json.length} tasks · Tap to add</div>
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
           </>
-        )}
-
-        <div className="sec" style={{ marginTop: 6 }}>
-          <span className="h2">Task templates</span>
-          <button
-            type="button"
-            className="sm ac b"
-            style={{ background: 'transparent', border: 0, cursor: 'pointer' }}
-            onClick={() => setNewTplOpen(true)}
-          >
-            New
-          </button>
-        </div>
-
-        {taskTemplates.length === 0 ? (
-          <EmptyState
-            title="No templates yet"
-            subtitle="Save reusable task checklists to launch projects faster."
-            action={<button type="button" className="btn s" onClick={() => setNewTplOpen(true)}>Create template</button>}
-          />
-        ) : (
-          <div className="grid2">
-            {taskTemplates.map((tpl, idx) => (
-              <button
-                key={tpl.id}
-                type="button"
-                className="card"
-                style={{ padding: 14, textAlign: 'left', cursor: 'pointer', color: 'var(--tx)' }}
-                onClick={() => handleUseTemplate(tpl)}
-              >
-                <div className="ico" style={{ marginBottom: 10 }}>
-                  {idx % 2 === 0 ? <FlagIcon /> : <UsersIcon />}
-                </div>
-                <div className="b">{tpl.name}</div>
-                <div className="sm mu">{tpl.tasks_json.length} tasks · Tap to add</div>
-              </button>
-            ))}
-          </div>
         )}
       </div>
 

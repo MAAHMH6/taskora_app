@@ -85,7 +85,33 @@ html, body, #root {
     top: 0;
     height: 100dvh;
     overflow-y: auto;
+    transition: width 0.16s ease, padding 0.16s ease;
   }
+  .app-viewport.sidebar-collapsed .desktop-sidebar.has-sidebar {
+    width: 76px;
+    padding: 18px 10px;
+    align-items: center;
+  }
+  .app-viewport.compact-nav .desktop-sidebar.has-sidebar {
+    padding: 14px 10px;
+  }
+  .app-viewport.compact-nav .sidebar-link {
+    padding: 6px 10px !important;
+    font-size: 12.5px !important;
+  }
+}
+
+.sidebar-link {
+  padding: 9px 12px;
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.sidebar-link:hover {
+  background: var(--s2);
 }
 
 .app-main {
@@ -164,7 +190,7 @@ html, body, #root {
 .ib {
   width: 44px;
   height: 44px;
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   background: var(--s2);
   display: grid;
   place-items: center;
@@ -217,12 +243,53 @@ html, body, #root {
   z-index: 30;
 }
 
+.inbox-actions-bar {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 440px;
+  bottom: 88px;
+  padding: 14px 20px 12px;
+  display: flex;
+  gap: 10px;
+  background: linear-gradient(to top, var(--bg) 78%, transparent);
+  z-index: 26;
+}
+
+.app-viewport.compact-nav .tabwrap,
+.app-viewport.compact-nav .tabbar {
+  height: 74px;
+}
+
+.app-viewport.compact-nav .tabbar {
+  padding-top: 6px;
+}
+
+.app-viewport.compact-nav .inbox-actions-bar {
+  bottom: 74px;
+}
+
+.app-viewport.compact-nav .fab {
+  bottom: 90px;
+}
+
 @media (min-width: 960px) {
   .tabwrap.hide-on-desktop {
     display: none;
   }
   .bd.pb {
-    padding-bottom: 32px;
+    padding-bottom: 96px;
+  }
+  .inbox-actions-bar {
+    position: sticky;
+    left: auto;
+    transform: none;
+    max-width: none;
+    bottom: 0;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    padding: 12px 20px 20px;
   }
 }
 
@@ -576,9 +643,24 @@ html, body, #root {
 }
 
 @media (min-width: 960px) {
+  .fab {
+    bottom: 28px;
+    right: max(24px, calc(50% - 250px));
+  }
+  .app-viewport.with-sidebar .fab {
+    right: max(24px, calc(50% - 374px));
+  }
+  .app-viewport.with-sidebar.wide-desktop .fab {
+    right: max(24px, calc(50% - 514px));
+  }
+  .app-viewport.with-sidebar.sidebar-collapsed .fab {
+    right: max(24px, calc(50% - 288px));
+  }
+  .app-viewport.with-sidebar.sidebar-collapsed.wide-desktop .fab {
+    right: max(24px, calc(50% - 428px));
+  }
   .fab.desktop-pos {
     bottom: 28px;
-    right: 36px;
   }
 }
 
@@ -725,6 +807,18 @@ html, body, #root {
   z-index: 50;
 }
 
+@media (min-width: 960px) {
+  .sheet {
+    max-width: 500px;
+  }
+  .app-viewport.with-sidebar .sheet {
+    left: calc(50% + 124px);
+  }
+  .app-viewport.with-sidebar.sidebar-collapsed .sheet {
+    left: calc(50% + 38px);
+  }
+}
+
 .grab {
   width: 40px;
   height: 4px;
@@ -847,7 +941,7 @@ html, body, #root {
 
 .kcard {
   background: var(--s2);
-  border-radius: 14px;
+  border-radius: var(--r-sm);
   padding: 12px;
   display: flex;
   flex-direction: column;

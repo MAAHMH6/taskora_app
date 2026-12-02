@@ -109,6 +109,15 @@ function safeParseJson<T>(raw: string, fallback: T): T {
     const cleaned = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
     return JSON.parse(cleaned) as T;
   } catch {
+    const start = raw.indexOf('{');
+    const end = raw.lastIndexOf('}');
+    if (start !== -1 && end > start) {
+      try {
+        return JSON.parse(raw.slice(start, end + 1)) as T;
+      } catch {
+        return fallback;
+      }
+    }
     return fallback;
   }
 }
@@ -117,9 +126,20 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
-    const { user, adminClient } = await getAuthedClients(req);
+    const { user, userClient, adminClient } = await getAuthedClients(req);
     const body = await req.json();
     const { mode, workspaceId, providerId, modelSlug } = body;
+
+    if (workspaceId) {
+      const { data: wsAccess } = await userClient
+        .from('workspaces')
+        .select('id')
+        .eq('id', workspaceId)
+        .maybeSingle();
+      if (!wsAccess) {
+        return jsonResponse({ error: 'Forbidden: you are not a member of this workspace.' }, 403);
+      }
+    }
 
     const { data: perms } = await adminClient.from('ai_permissions').select('*').eq('user_id', user.id).maybeSingle();
     const { data: prefs } = await adminClient.from('ai_preferences').select('*').eq('user_id', user.id).maybeSingle();

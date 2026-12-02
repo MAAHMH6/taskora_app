@@ -13,7 +13,7 @@ import {
   SparkleIcon,
   UserIcon,
 } from '../../components/Icons';
-import { BackButton, getInitials } from '../../components/UI';
+import { BackButton, UserAvatar } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 
 export const SettingsScreen: React.FC = () => {
@@ -36,9 +36,7 @@ export const SettingsScreen: React.FC = () => {
       <div className="bd" style={{ gap: 12 }}>
         <Link className="card" to="/profile" style={{ padding: 14 }}>
           <div className="row">
-            <span className="av" style={{ width: 52, height: 52, fontSize: 17, background: 'var(--ac)', color: 'var(--onac)' }}>
-              {getInitials(profile?.full_name)}
-            </span>
+            <UserAvatar name={profile?.full_name} avatarUrl={profile?.avatar_url} size={52} fontSize={17} />
             <div className="sp">
               <div className="b" style={{ fontSize: 16 }}>{profile?.full_name || 'Account'}</div>
               <div className="sm mu">{profile?.email || user?.email}</div>

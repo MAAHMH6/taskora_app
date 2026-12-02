@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
 import { BellIcon, MicIcon, NoteIcon, PlusIcon, SparkleIcon } from '../../components/Icons';
-import { Checkbox, EmptyState, formatShortDate, getInitials, priorityTagClass } from '../../components/UI';
+import { Checkbox, EmptyState, formatShortDate, priorityTagClass, UserAvatar } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { useToast } from '../../context/ToastContext';
@@ -31,8 +31,8 @@ export const DashboardScreen: React.FC = () => {
   });
 
   const completedTodayCount = todayOrActiveTasks.filter((t) => t.is_completed).length;
-  const totalFocusCount = Math.max(todayOrActiveTasks.length, 1);
-  const pct = tasks.length === 0 ? 0 : Math.round((completedTodayCount / totalFocusCount) * 100);
+  const focusScopeTotal = todayOrActiveTasks.length;
+  const pct = focusScopeTotal === 0 ? 0 : Math.round((completedTodayCount / focusScopeTotal) * 100);
   const topFocusTask = tasks.find((t) => !t.is_completed && t.is_focus_featured) || tasks.find((t) => !t.is_completed);
 
   const upcomingTasks = tasks
@@ -53,17 +53,8 @@ export const DashboardScreen: React.FC = () => {
   return (
     <AppShell tab="home">
       <div className="top">
-        <Link
-          to="/profile"
-          className="av"
-          style={{ width: 44, height: 44, background: 'var(--ac)', color: 'var(--onac)', fontSize: 15 }}
-          aria-label="Profile"
-        >
-          {profile?.avatar_url ? (
-            <img src={profile.avatar_url} alt={profile.full_name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-          ) : (
-            getInitials(profile?.full_name)
-          )}
+        <Link to="/profile" aria-label="Profile">
+          <UserAvatar name={profile?.full_name} avatarUrl={profile?.avatar_url} size={44} fontSize={15} />
         </Link>
         <div className="sp">
           <div className="sm mu b">{dateLabel}</div>
@@ -79,8 +70,8 @@ export const DashboardScreen: React.FC = () => {
         {dashboardWidgets.includes('focus_ring') && (
           <div className="card hi" style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
             <div className="ring" style={{ '--p': pct } as React.CSSProperties}>
-              <i style={{ background: 'var(--highlight)', color: 'var(--onac)' }}>
-                {completedTodayCount}/{tasks.length}
+              <i style={{ background: 'var(--highlight)', color: 'var(--onac)', fontSize: focusScopeTotal >= 10 ? 16 : 20 }}>
+                {completedTodayCount}/{focusScopeTotal}
               </i>
             </div>
             <div className="sp">

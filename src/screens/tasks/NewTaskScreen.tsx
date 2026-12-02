@@ -13,18 +13,23 @@ import {
 import { BackButton, BottomSheet } from '../../components/UI';
 import { useToast } from '../../context/ToastContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { toLocalDateIso } from '../../lib/date';
 import type { TaskPriority } from '../../types/taskora';
 
 export const NewTaskScreen: React.FC = () => {
   const navigate = useNavigate();
-  const { projects, activeWorkspace, createTask, invokeEdgeFunction } = useWorkspace();
+  const { projects, activeWorkspace, createTask, saveTaskTags, createReminder, invokeEdgeFunction } = useWorkspace();
   const { showToast } = useToast();
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [projectId, setProjectId] = useState<string | null>(projects[0]?.id ?? null);
-  const [dueDate, setDueDate] = useState(() => new Date(Date.now() + 86400000).toISOString().slice(0, 10));
+  const [dueDate, setDueDate] = useState(() => {
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    return toLocalDateIso(tomorrow);
+  });
   const [estimatedMinutes, setEstimatedMinutes] = useState(60);
   const [reminderLabel, setReminderLabel] = useState('1 day before');
   const [repeatRule, setRepeatRule] = useState('never');
@@ -73,16 +78,32 @@ export const NewTaskScreen: React.FC = () => {
     }
     setSaving(true);
     try {
+      const dueIso = dueDate ? new Date(`${dueDate}T17:00:00`).toISOString() : null;
       const created = await createTask({
         title: title.trim(),
         description: description.trim(),
         priority,
         project_id: projectId,
-        due_date: dueDate ? new Date(`${dueDate}T17:00:00`).toISOString() : null,
+        due_date: dueIso,
         estimated_minutes: estimatedMinutes,
         repeat_rule: repeatRule,
         subtasks: suggestedSubtasks,
       });
+      if (created) {
+        if (tags.length > 0) {
+          await saveTaskTags(created.id, tags);
+        }
+        if (dueIso && reminderLabel !== 'None') {
+          const offsetMap: Record<string, number> = {
+            'At due time': 0,
+            '15 min before': 15 * 60000,
+            '1 hour before': 60 * 60000,
+            '1 day before': 24 * 60 * 60000,
+          };
+          const remindAt = new Date(new Date(dueIso).getTime() - (offsetMap[reminderLabel] ?? 0)).toISOString();
+          await createReminder({ taskId: created.id, remindAt, label: reminderLabel });
+        }
+      }
       showToast('Task created', 'ok');
       navigate(created ? `/tasks/${created.id}` : '/tasks');
     } catch (err) {

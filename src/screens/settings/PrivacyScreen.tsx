@@ -6,6 +6,7 @@ import { BackButton, BottomSheet, Switch } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { toLocalDateIso } from '../../lib/date';
 
 export const PrivacyScreen: React.FC = () => {
   const navigate = useNavigate();
@@ -49,7 +50,7 @@ export const PrivacyScreen: React.FC = () => {
       events,
       focusSessions,
     };
-    downloadBlob(JSON.stringify(payload, null, 2), `taskora-export-${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
+    downloadBlob(JSON.stringify(payload, null, 2), `taskora-export-${toLocalDateIso()}.json`, 'application/json');
     showToast('Exported workspace data (JSON)', 'ok');
   };
 
@@ -58,7 +59,7 @@ export const PrivacyScreen: React.FC = () => {
     const rows = tasks
       .map((t) => `"${t.id}","${t.title.replace(/"/g, '""')}",${t.status},${t.priority},${t.due_date || ''},${t.estimated_minutes},${t.is_completed}`)
       .join('\n');
-    downloadBlob(header + rows, `taskora-tasks-${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+    downloadBlob(header + rows, `taskora-tasks-${toLocalDateIso()}.csv`, 'text/csv');
     showToast('Exported tasks (CSV)', 'ok');
   };
 
@@ -128,7 +129,7 @@ export const PrivacyScreen: React.FC = () => {
             <div className="li" style={{ cursor: 'pointer' }} onClick={() => setAuditOpen(true)}>
               <div className="sp">
                 <div className="b">AI action log</div>
-                <div className="sm mu">Keep a record of every AI change</div>
+                <div className="sm mu">{aiActionRequests.length} logged · Tap to inspect</div>
               </div>
               <Switch
                 checked={aiPreferences?.keep_action_log ?? true}

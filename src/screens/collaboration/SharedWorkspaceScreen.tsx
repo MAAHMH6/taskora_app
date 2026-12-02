@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
-import { LinkIcon, UserPlusIcon } from '../../components/Icons';
+import { LinkIcon, TrashIcon, UserPlusIcon } from '../../components/Icons';
 import { BackButton, BottomSheet, formatShortDate, getInitials, Switch } from '../../components/UI';
 import { useToast } from '../../context/ToastContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 
 export const SharedWorkspaceScreen: React.FC = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
   const {
     workspaces,
     activeWorkspace,
@@ -15,9 +16,12 @@ export const SharedWorkspaceScreen: React.FC = () => {
     projects,
     tasks,
     inviteMember,
+    revokeInvitation,
     toggleShareLink,
     switchWorkspace,
     createWorkspace,
+    invokeEdgeFunction,
+    refreshAll,
   } = useWorkspace();
   const { showToast } = useToast();
 
@@ -27,6 +31,53 @@ export const SharedWorkspaceScreen: React.FC = () => {
   const [inviteRole, setInviteRole] = useState<'editor' | 'viewer' | 'guest'>('editor');
   const [newWsOpen, setNewWsOpen] = useState(false);
   const [wsName, setWsName] = useState('');
+
+  useEffect(() => {
+    const inviteToken = searchParams.get('invite');
+    const joinWsId = searchParams.get('join');
+    const joinToken = searchParams.get('token');
+    if (!inviteToken && !(joinWsId && joinToken)) return;
+
+    let cancelled = false;
+    (async () => {
+      if (inviteToken) {
+        const { data, error } = await invokeEdgeFunction<{ joinedWorkspaceId?: string }>('account-manage', {
+          action: 'accept_invite',
+          token: inviteToken,
+        });
+        if (!cancelled) {
+          setSearchParams({}, { replace: true });
+          if (error) {
+            showToast(error, 'er');
+          } else {
+            await refreshAll();
+            if (data?.joinedWorkspaceId) await switchWorkspace(data.joinedWorkspaceId);
+            showToast('Joined shared workspace!', 'ok');
+          }
+        }
+      } else if (joinWsId && joinToken) {
+        const { data, error } = await invokeEdgeFunction<{ joinedWorkspaceId?: string }>('account-manage', {
+          action: 'join_share_link',
+          workspaceId: joinWsId,
+          token: joinToken,
+        });
+        if (!cancelled) {
+          setSearchParams({}, { replace: true });
+          if (error) {
+            showToast(error, 'er');
+          } else {
+            await refreshAll();
+            if (data?.joinedWorkspaceId) await switchWorkspace(data.joinedWorkspaceId);
+            showToast('Joined workspace via share link!', 'ok');
+          }
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [searchParams]);
 
   const pendingInvites = invitations.filter((i) => i.status === 'pending');
 
@@ -71,7 +122,7 @@ export const SharedWorkspaceScreen: React.FC = () => {
             style={{ minHeight: 42, fontWeight: 700 }}
           >
             {workspaces.map((w) => (
-              <option key={w.id} value={w.id} style={{ background: '#131313' }}>{w.name}</option>
+              <option key={w.id} value={w.id} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>{w.name}</option>
             ))}
           </select>
           <button type="button" className="btn dark s" onClick={() => setNewWsOpen(true)}>+ New</button>
@@ -166,6 +217,18 @@ export const SharedWorkspaceScreen: React.FC = () => {
                     }}
                   >
                     Copy link
+                  </button>
+                  <button
+                    type="button"
+                    className="ib"
+                    style={{ width: 34, height: 34 }}
+                    aria-label="Revoke invitation"
+                    onClick={async () => {
+                      await revokeInvitation(inv.id);
+                      showToast('Invitation revoked', 'info');
+                    }}
+                  >
+                    <TrashIcon className="ic sm mu" />
                   </button>
                 </div>
               </div>

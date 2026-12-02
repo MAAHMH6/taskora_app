@@ -11,7 +11,7 @@ import {
   SparkleIcon,
   TrashIcon,
 } from '../../components/Icons';
-import { BottomSheet, formatShortDate } from '../../components/UI';
+import { BackButton, BottomSheet, formatShortDate } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
@@ -58,6 +58,13 @@ export const AssistantScreen: React.FC = () => {
       setActiveConvId(aiConversations[0].id);
     }
   }, [aiConversations, activeConvId]);
+
+  useEffect(() => {
+    if (taskIdParam && !input) {
+      const t = tasks.find((x) => x.id === taskIdParam);
+      if (t) setInput(`Help me break down and plan "${t.title}"`);
+    }
+  }, [taskIdParam, tasks]);
 
   useEffect(() => {
     if (!supabase || !activeConvId) {
@@ -198,11 +205,12 @@ export const AssistantScreen: React.FC = () => {
   return (
     <AppShell>
       <div className="top">
+        <BackButton to="/dashboard" />
         <Link className="chip" to="/ai/providers" style={{ background: 'var(--s2)', color: 'var(--tx)', height: 44, padding: '0 14px' }}>
           <span className="ico" style={{ width: 26, height: 26, borderRadius: 9, background: 'var(--ac)', color: 'var(--onac)' }}>
             <SparkleIcon className="ic sm" />
           </span>
-          <span className="ell" style={{ maxWidth: 130 }}>{activeProvider?.name || 'Taskora AI'}</span>
+          <span className="ell" style={{ maxWidth: 120 }}>{activeProvider?.name || 'Taskora AI'}</span>
           <ChevronDownIcon />
         </Link>
         <span className="sp" />

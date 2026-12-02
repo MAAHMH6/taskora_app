@@ -29,6 +29,7 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
+drop trigger if exists trg_profiles_updated_at on public.profiles;
 create trigger trg_profiles_updated_at
   before update on public.profiles
   for each row execute function public.set_updated_at();
@@ -39,11 +40,12 @@ create table if not exists public.workspaces (
   name text not null default 'My Workspace',
   owner_id uuid not null references public.profiles(id) on delete cascade,
   shareable_link_enabled boolean not null default false,
-  shareable_token text unique default encode(gen_random_bytes(12), 'hex'),
+  shareable_token text unique default replace(gen_random_uuid()::text, '-', ''),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
+drop trigger if exists trg_workspaces_updated_at on public.workspaces;
 create trigger trg_workspaces_updated_at
   before update on public.workspaces
   for each row execute function public.set_updated_at();
@@ -66,7 +68,7 @@ create table if not exists public.workspace_invitations (
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   email text not null,
   role text not null default 'viewer' check (role in ('editor', 'viewer', 'guest')),
-  token text not null unique default encode(gen_random_bytes(16), 'hex'),
+  token text not null unique default replace(gen_random_uuid()::text, '-', ''),
   status text not null default 'pending' check (status in ('pending', 'accepted', 'revoked', 'expired')),
   invited_by uuid not null references public.profiles(id) on delete cascade,
   expires_at timestamptz not null default (now() + interval '14 days'),
@@ -92,6 +94,7 @@ create table if not exists public.projects (
 );
 
 create index if not exists idx_projects_ws on public.projects(workspace_id);
+drop trigger if exists trg_projects_updated_at on public.projects;
 create trigger trg_projects_updated_at
   before update on public.projects
   for each row execute function public.set_updated_at();
@@ -132,6 +135,7 @@ create table if not exists public.tasks (
 create index if not exists idx_tasks_ws on public.tasks(workspace_id);
 create index if not exists idx_tasks_project on public.tasks(project_id);
 create index if not exists idx_tasks_due on public.tasks(due_date);
+drop trigger if exists trg_tasks_updated_at on public.tasks;
 create trigger trg_tasks_updated_at
   before update on public.tasks
   for each row execute function public.set_updated_at();
@@ -180,6 +184,7 @@ create table if not exists public.recurring_tasks (
   updated_at timestamptz not null default now()
 );
 
+drop trigger if exists trg_recurring_tasks_updated_at on public.recurring_tasks;
 create trigger trg_recurring_tasks_updated_at
   before update on public.recurring_tasks
   for each row execute function public.set_updated_at();
@@ -223,6 +228,7 @@ create table if not exists public.notes (
 );
 
 create index if not exists idx_notes_ws on public.notes(workspace_id);
+drop trigger if exists trg_notes_updated_at on public.notes;
 create trigger trg_notes_updated_at
   before update on public.notes
   for each row execute function public.set_updated_at();
@@ -248,6 +254,7 @@ create table if not exists public.calendar_events (
 );
 
 create index if not exists idx_calendar_events_ws_start on public.calendar_events(workspace_id, start_at);
+drop trigger if exists trg_calendar_events_updated_at on public.calendar_events;
 create trigger trg_calendar_events_updated_at
   before update on public.calendar_events
   for each row execute function public.set_updated_at();

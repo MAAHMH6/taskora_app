@@ -23,6 +23,7 @@ export const TaskDetailScreen: React.FC = () => {
     addSubtask,
     toggleSubtask,
     uploadFile,
+    getSignedFileUrl,
   } = useWorkspace();
   const { showToast } = useToast();
 
@@ -37,6 +38,7 @@ export const TaskDetailScreen: React.FC = () => {
   const [editDesc, setEditDesc] = useState('');
   const [editPriority, setEditPriority] = useState('medium');
   const [editStatus, setEditStatus] = useState('todo');
+  const [editProjectId, setEditProjectId] = useState('');
   const [editDue, setEditDue] = useState('');
   const [editEst, setEditEst] = useState('30');
   const [comments, setComments] = useState<Array<{ id: string; body: string; created_at: string }>>([]);
@@ -78,6 +80,7 @@ export const TaskDetailScreen: React.FC = () => {
     setEditDesc(task.description || '');
     setEditPriority(task.priority);
     setEditStatus(task.status);
+    setEditProjectId(task.project_id || '');
     setEditDue(task.due_date ? task.due_date.slice(0, 10) : '');
     setEditEst(String(task.estimated_minutes || 30));
     setMenuOpen(false);
@@ -93,6 +96,8 @@ export const TaskDetailScreen: React.FC = () => {
         priority: editPriority as typeof task.priority,
         status: editStatus as typeof task.status,
         is_completed: editStatus === 'done',
+        completed_at: editStatus === 'done' ? task.completed_at || new Date().toISOString() : null,
+        project_id: editProjectId || null,
         due_date: editDue ? new Date(`${editDue}T17:00:00`).toISOString() : null,
         estimated_minutes: Number(editEst) || 30,
       });
@@ -116,8 +121,12 @@ export const TaskDetailScreen: React.FC = () => {
   const handleAddSubtask = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSubtask.trim()) return;
-    await addSubtask(task.id, newSubtask.trim());
-    setNewSubtask('');
+    try {
+      await addSubtask(task.id, newSubtask.trim());
+      setNewSubtask('');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to add subtask', 'er');
+    }
   };
 
   const handleAddComment = async (e: React.FormEvent) => {
@@ -128,7 +137,9 @@ export const TaskDetailScreen: React.FC = () => {
       .insert({ workspace_id: activeWorkspace.id, author_id: user.id, task_id: task.id, body: commentText.trim() })
       .select('id, body, created_at')
       .single();
-    if (!error && data) {
+    if (error) {
+      showToast(error.message, 'er');
+    } else if (data) {
       setComments((prev) => [...prev, data]);
       setCommentText('');
     }
@@ -167,12 +178,18 @@ export const TaskDetailScreen: React.FC = () => {
               type="button"
               className="tag bl"
               style={{ border: 0, cursor: 'pointer', textTransform: 'capitalize' }}
-              onClick={() =>
-                updateTask(task.id, {
-                  status: task.status === 'todo' ? 'in_progress' : task.status === 'in_progress' ? 'done' : 'todo',
-                  is_completed: task.status === 'in_progress',
-                })
-              }
+              onClick={async () => {
+                const nextStatus = task.status === 'todo' ? 'in_progress' : task.status === 'in_progress' ? 'done' : 'todo';
+                try {
+                  await updateTask(task.id, {
+                    status: nextStatus,
+                    is_completed: nextStatus === 'done',
+                    completed_at: nextStatus === 'done' ? new Date().toISOString() : null,
+                  });
+                } catch (err) {
+                  showToast(err instanceof Error ? err.message : 'Failed to update status', 'er');
+                }
+              }}
             >
               {task.status.replace('_', ' ')}
             </button>
@@ -279,6 +296,27 @@ export const TaskDetailScreen: React.FC = () => {
               <input type="file" hidden onChange={handleFileAttach} />
             </label>
           </div>
+          {taskFiles.length > 0 && (
+            <div className="col" style={{ gap: 6, marginTop: 10 }}>
+              {taskFiles.map((att) => (
+                <button
+                  key={att.id}
+                  type="button"
+                  className="row sm"
+                  style={{ background: 'var(--s2)', padding: '8px 10px', borderRadius: 10, border: 0, color: 'var(--tx)', cursor: 'pointer', textAlign: 'left' }}
+                  onClick={async () => {
+                    const url = await getSignedFileUrl(att.storage_path);
+                    if (url) window.open(url, '_blank', 'noopener,noreferrer');
+                    else showToast('Could not open file', 'er');
+                  }}
+                >
+                  <FileDocIcon className="ic sm ac" />
+                  <span className="sp ell">{att.file_name}</span>
+                  <span className="ac b">Open</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="card" style={{ padding: 14 }}>
@@ -287,7 +325,10 @@ export const TaskDetailScreen: React.FC = () => {
             <div className="col" style={{ gap: 6, marginBottom: 10 }}>
               {comments.map((c) => (
                 <div key={c.id} className="sm" style={{ background: 'var(--s2)', padding: '8px 10px', borderRadius: 10 }}>
-                  {c.body}
+                  <div>{c.body}</div>
+                  <div className="mu" style={{ fontSize: 11, marginTop: 3 }}>
+                    {new Date(c.created_at).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                  </div>
                 </div>
               ))}
             </div>
@@ -351,6 +392,37 @@ export const TaskDetailScreen: React.FC = () => {
             <div>
               <label className="fl">Estimate (min)</label>
               <div className="inp"><input type="number" min={5} step={5} value={editEst} onChange={(e) => setEditEst(e.target.value)} /></div>
+            </div>
+          </div>
+          <div>
+            <label className="fl">Status</label>
+            <div className="seg">
+              {(
+                [
+                  ['todo', 'To do'],
+                  ['in_progress', 'In progress'],
+                  ['done', 'Done'],
+                ] as const
+              ).map(([k, l]) => (
+                <button key={k} type="button" className={editStatus === k ? 'on' : ''} onClick={() => setEditStatus(k)}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className="fl">Project</label>
+            <div className="inp">
+              <select
+                value={editProjectId}
+                onChange={(e) => setEditProjectId(e.target.value)}
+                style={{ background: 'transparent', border: 0, color: 'var(--tx)', width: '100%', fontWeight: 700 }}
+              >
+                <option value="" style={{ background: 'var(--s1)', color: 'var(--tx)' }}>No project</option>
+                {projects.map((p) => (
+                  <option key={p.id} value={p.id} style={{ background: 'var(--s1)', color: 'var(--tx)' }}>{p.name}</option>
+                ))}
+              </select>
             </div>
           </div>
           <div>

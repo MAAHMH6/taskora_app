@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
 import { ClockIcon, SparkleIcon } from '../../components/Icons';
@@ -6,6 +6,7 @@ import { BackButton, BottomSheet, formatShortDate } from '../../components/UI';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
+import { toLocalDateIso } from '../../lib/date';
 import { supabase } from '../../lib/supabase';
 import type { AIPlanBlock } from '../../types/taskora';
 
@@ -43,11 +44,19 @@ export const PlannerScreen: React.FC = () => {
   }, [tasks, projectMap]);
 
   const [blocks, setBlocks] = useState<AIPlanBlock[]>(fallbackBlocks);
+  const [hasCustomPlan, setHasCustomPlan] = useState(false);
   const [summary, setSummary] = useState(
     () => `Balanced ${fallbackBlocks.length} active tasks around your calendar availability.`
   );
   const [coveragePct, setCoveragePct] = useState(100);
   const [workloadPct, setWorkloadPct] = useState(72);
+
+  useEffect(() => {
+    if (!hasCustomPlan) {
+      setBlocks(fallbackBlocks);
+      setSummary(`Balanced ${fallbackBlocks.length} active tasks around your calendar availability.`);
+    }
+  }, [fallbackBlocks, hasCustomPlan]);
 
   const handleGenerate = async (targetType: 'daily' | 'weekly' | 'reschedule' = planType) => {
     setPlanType(targetType);
@@ -66,6 +75,7 @@ export const PlannerScreen: React.FC = () => {
     });
     setGenerating(false);
 
+    setHasCustomPlan(true);
     if (!error && data?.plan?.blocks?.length) {
       setBlocks(data.plan.blocks);
       setSummary(data.plan.summary);
@@ -81,7 +91,7 @@ export const PlannerScreen: React.FC = () => {
 
   const handleAccept = async () => {
     if (!supabase || !user || !activeWorkspace) return;
-    const todayIso = new Date().toISOString().slice(0, 10);
+    const todayIso = toLocalDateIso();
 
     for (const blk of blocks) {
       const startAt = new Date(`${todayIso}T${blk.time}:00`).toISOString();
@@ -192,10 +202,10 @@ export const PlannerScreen: React.FC = () => {
         </div>
       </div>
 
-      <div className="dock">
-        <button type="button" className="btn dark" onClick={() => setEditOpen(true)}>Edit</button>
-        <button type="button" className="btn ghost" onClick={handleReject}>Reject</button>
-        <button type="button" className="btn sp" onClick={handleAccept} disabled={blocks.length === 0}>
+      <div className="dock" style={{ gap: 8 }}>
+        <button type="button" className="btn dark s" onClick={() => setEditOpen(true)}>Edit</button>
+        <button type="button" className="btn ghost s" onClick={handleReject}>Reject</button>
+        <button type="button" className="btn s sp" onClick={handleAccept} disabled={blocks.length === 0}>
           Accept plan
         </button>
       </div>
@@ -209,6 +219,7 @@ export const PlannerScreen: React.FC = () => {
               value={b.time}
               onChange={(e) => {
                 const v = e.target.value;
+                setHasCustomPlan(true);
                 setBlocks((prev) => prev.map((x, i) => (i === idx ? { ...x, time: v } : x)));
               }}
               style={{ background: 'var(--s2)', border: '1px solid var(--line)', borderRadius: 10, padding: '6px 8px', color: 'var(--tx)' }}

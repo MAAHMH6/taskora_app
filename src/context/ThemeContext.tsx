@@ -104,7 +104,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     async (next: UserTheme) => {
       setTheme(next);
       if (!supabase || !activeUserId) return;
-      const { user_id: _omit, ...payload } = next;
+      const { user_id: _omit, updated_at: _upd, ...payload } = next as UserTheme & { updated_at?: string };
       const { error } = await supabase
         .from('user_themes')
         .upsert({ user_id: activeUserId, ...payload }, { onConflict: 'user_id' });
