@@ -72,6 +72,7 @@ create table if not exists public.user_ai_connections (
   provider_id text not null references public.ai_providers(id) on delete cascade,
   selected_model_slug text not null,
   encrypted_api_key text,
+  has_key boolean not null default false,
   key_last4 text,
   custom_base_url text,
   action_mode text not null default 'approval' check (action_mode in ('read_only', 'approval', 'trusted')),
@@ -84,20 +85,37 @@ create table if not exists public.user_ai_connections (
   unique(user_id, provider_id)
 );
 
+alter table public.user_ai_connections add column if not exists has_key boolean not null default false;
+
+create or replace function public.sync_user_ai_connection_has_key()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  new.has_key := (new.encrypted_api_key is not null and length(new.encrypted_api_key) > 0);
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_user_ai_connections_has_key on public.user_ai_connections;
+create trigger trg_user_ai_connections_has_key
+  before insert or update on public.user_ai_connections
+  for each row execute function public.sync_user_ai_connection_has_key();
+
 drop trigger if exists trg_user_ai_connections_updated_at on public.user_ai_connections;
 create trigger trg_user_ai_connections_updated_at
   before update on public.user_ai_connections
   for each row execute function public.set_updated_at();
 
--- Safe view for client queries that NEVER exposes encrypted_api_key and scopes to auth.uid()
-create or replace view public.user_ai_connections_safe as
+-- Safe view for client queries that NEVER exposes encrypted_api_key and respects RLS via security_invoker
+create or replace view public.user_ai_connections_safe
+with (security_invoker = true) as
 select
   id, user_id, provider_id, selected_model_slug, key_last4, custom_base_url,
   action_mode, monthly_token_limit, status, last_tested_at, last_latency_ms,
-  created_at, updated_at,
-  (encrypted_api_key is not null and length(encrypted_api_key) > 0) as has_key
-from public.user_ai_connections
-where user_id = auth.uid();
+  created_at, updated_at, has_key
+from public.user_ai_connections;
 
 -- 3. AI PREFERENCES & PERMISSIONS
 create table if not exists public.ai_preferences (

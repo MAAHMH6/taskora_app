@@ -36,19 +36,19 @@ async function resolveProviders(
         requestedProviderId,
         prefs?.default_provider_id,
         prefs?.fallback_provider_id,
+        'openrouter',
         'gemini',
         'groq',
-        'openrouter',
         'mistral',
       ].filter(Boolean) as string[]
     )
   );
 
-  // Expand taskora_default into server free-tier providers
+  // Expand taskora_default so OpenRouter is tried first, then Gemini, Groq, Mistral
   const expanded: string[] = [];
   for (const id of orderedIds) {
     if (id === 'taskora_default') {
-      expanded.push('gemini', 'groq', 'openrouter', 'mistral');
+      expanded.push('openrouter', 'gemini', 'groq', 'mistral');
     } else {
       expanded.push(id);
     }
@@ -65,9 +65,13 @@ async function resolveProviders(
       apiKey = getServerDefaultKey(id);
     }
     if (apiKey) {
+      let modelSlug = (id === requestedProviderId && requestedModelSlug) || conn?.selected_model_slug || meta?.default_model_slug || '';
+      if (modelSlug === 'auto-free' || !modelSlug) {
+        modelSlug = meta?.default_model_slug || (id === 'openrouter' ? 'openrouter/free' : '');
+      }
       resolved.push({
         providerId: id,
-        modelSlug: (id === requestedProviderId && requestedModelSlug) || conn?.selected_model_slug || meta?.default_model_slug || '',
+        modelSlug,
         apiKey,
         baseUrl: conn?.custom_base_url || meta?.base_url,
       });

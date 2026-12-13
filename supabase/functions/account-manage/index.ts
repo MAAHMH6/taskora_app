@@ -40,11 +40,7 @@ Deno.serve(async (req) => {
         .eq('status', 'pending')
         .maybeSingle();
 
-      if (!invite) return jsonResponse({ error: 'Invitation not found or expired' }, 404);
-      if (invite.expires_at && new Date(invite.expires_at).getTime() < Date.now()) {
-        await adminClient.from('workspace_invitations').update({ status: 'expired' }).eq('id', invite.id);
-        return jsonResponse({ error: 'Invitation has expired' }, 410);
-      }
+      if (!invite) return jsonResponse({ error: 'Invitation not found' }, 404);
 
       await adminClient.from('workspace_members').upsert(
         {

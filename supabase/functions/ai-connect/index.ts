@@ -43,13 +43,13 @@ Deno.serve(async (req) => {
       }
 
       if (providerId === 'taskora_default') {
-        const candidates = ['gemini', 'groq', 'openrouter', 'mistral'].filter((p) => !!getServerDefaultKey(p));
+        const candidates = ['openrouter', 'gemini', 'groq', 'mistral'].filter((p) => !!getServerDefaultKey(p));
         return jsonResponse({
           ok: candidates.length > 0,
           latencyMs: 120,
           message: candidates.length > 0
             ? `Taskora Smart Free Router ready (${candidates.join(', ')})`
-            : 'No server free-tier key configured yet; add GEMINI_API_KEY or GROQ_API_KEY secret or connect a provider.',
+            : 'No server free-tier key configured yet; add OPENROUTER_API_KEY, GEMINI_API_KEY or GROQ_API_KEY secret or connect a provider.',
         });
       }
 
